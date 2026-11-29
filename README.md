@@ -4,6 +4,11 @@
 
 <h1 align="center">PortIT</h1>
 
+> [!WARNING]
+> **PortIT is no longer maintained.** I won't be updating it anymore. The last version is **1.4.1**.
+> You can still download and use it, and you're free to fork it under the MIT license, but I won't fix bugs or answer issues.
+
+
 <p align="center">
   <b>Port wrestlers from WWE 2K19 – 2K26 and AEW Fight Forever into WWE SmackDown vs. Raw 2011 (PC port) —<br>
   full detail, HD textures, working face animation.</b>
