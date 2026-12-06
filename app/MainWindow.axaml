@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:PortIT.Controls"
-        x:Class="PortIT.MainWindow" Title="PortIT — Port Tool" Width="1500" Height="920" MinWidth="1100" MinHeight="660"
+        x:Class="PortIT.MainWindow" Title="SvR Forge — Superstar Modding Studio" Width="1500" Height="920" MinWidth="1100" MinHeight="660"
         WindowStartupLocation="CenterScreen" Icon="/Assets/portit.ico">
   <!-- Rebuilt 2026-11-18 (the user asked for an overhaul of the tool and the look). What changed, and why:
          * the picture is much bigger - it was squeezed by a fixed 270px mesh panel under it
@@ -19,8 +19,8 @@
           <c:LogoMark Width="34" Height="34" />
           <StackPanel VerticalAlignment="Center" Spacing="0">
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="PortIT" FontSize="19" FontWeight="Bold" />
-              <Border Classes="tag" VerticalAlignment="Center"><TextBlock Text="port tool" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentHi}" /></Border>
+              <TextBlock Text="SvR Forge" FontSize="19" FontWeight="Bold" />
+              <Border Classes="tag" VerticalAlignment="Center"><TextBlock Text="developer preview" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentHi}" /></Border>
             </StackPanel>
             <TextBlock Classes="sub" FontSize="11.5" Text="WWE 2K19 - 2K26 and AEW Fight Forever  →  SvR 2011" />
           </StackPanel>
@@ -38,11 +38,10 @@
           <Button x:Name="BigModelButton" Content="Big-model DLL…" Classes="quiet"
                   ToolTip.Tip="Install / check PortIT's big-model DLL (xinput1_4.dll) in the game folder: needed for full-detail models and their HD textures" />
           <Button x:Name="SuggestButton" Content="Suggest an idea…" Classes="quiet"
-                  ToolTip.Tip="Send SUL an idea for PortIT, privately - with a picture if you like" />
+                  ToolTip.Tip="Open the SvR Forge issue tracker. Do not upload private model files." />
           <Button x:Name="ReportButton" Content="Report a problem…" Classes="quiet"
-                  ToolTip.Tip="Send a bug report privately to SUL, the maker of PortIT, with a link to the model you ported" />
-          <Button x:Name="DiscordButton" Content="Discord" Classes="quiet"
-                  ToolTip.Tip="Open the SUL Modding Discord: help, new versions, and the mods people make" />
+                  ToolTip.Tip="Open the SvR Forge issue tracker. Nothing is uploaded automatically." />
+          <Button x:Name="DiscordButton" IsVisible="False" IsEnabled="False" />
         </StackPanel>
       </Grid>
     </Border>
