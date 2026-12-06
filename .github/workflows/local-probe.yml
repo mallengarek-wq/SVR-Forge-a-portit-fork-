@@ -1,7 +1,7 @@
 name: Local real assembly probe build
 on:
   push:
-    branches: [v24-model-corrections]
+    branches: [v26-final-pac-video]
     paths: ['compat/LocalProbe/**','.github/workflows/local-probe.yml']
 permissions:
   contents: read
