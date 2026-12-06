@@ -53,6 +53,7 @@ internal sealed class AttireLayout
     Button add=null!;
     TextBox name=null!;
     ScrollViewer extra=null!;
+    Expander configExpander=null!;
     DispatcherTimer? timer;
     int active=1;
     bool changing, disposed;
@@ -85,6 +86,8 @@ internal sealed class AttireLayout
     void Rollback()
     {
         disposed=true;timer?.Stop();
+        if(original!=null)original.IsVisible=true;
+        if(host!=null)foreach(var control in host.Children)control.IsVisible=true;
         foreach(var action in undo.AsEnumerable().Reverse()) try{action();}catch(Exception ex){StartupHook.Log("Rollback: "+ex.Message);}
     }
     public void Install()
@@ -133,7 +136,7 @@ internal sealed class AttireLayout
             var configGrid=new Grid{ColumnDefinitions=new ColumnDefinitions("*,6,*")};
             Move(ringGroup,configGrid,0,0);Move(entranceGroup,configGrid,0,2);
             mainConfig.Children.Add(configGrid);Move(name,mainConfig);
-            var configExpander=new Expander{Header=T("Configurações do Attire 1","Attire 1 settings"),Content=mainConfig,IsExpanded=false,HorizontalAlignment=HorizontalAlignment.Stretch};
+            configExpander=new Expander{Header=T("Configurações do Attire 1","Attire 1 settings"),Content=mainConfig,IsExpanded=false,HorizontalAlignment=HorizontalAlignment.Stretch};
             Cell(configExpander,1);root.Children.Add(configExpander);
             extra=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,IsVisible=false};
             var holder=new Grid();
@@ -244,7 +247,7 @@ internal sealed class AttireLayout
     void ApplyView()
     {
         bool edit=slots.ContainsKey(active);
-        original.IsVisible=!edit;extra.IsVisible=edit;
+        original.IsVisible=!edit;extra.IsVisible=edit;configExpander.IsVisible=active==1;
         foreach(var (n,value) in slots)value.Container.IsVisible=edit&&n==active;
         if(!edit)
         {
