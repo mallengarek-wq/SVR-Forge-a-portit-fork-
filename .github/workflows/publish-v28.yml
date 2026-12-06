@@ -1,0 +1,46 @@
+name: Publish approved V28 Windows release
+on:
+  push:
+    branches: [v28-entrance-list]
+    paths: ['.github/workflows/publish-v28.yml','release/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-v28
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve public base and pinned build artifacts
+        run: |
+          python -m pip install gdown
+          python -m gdown 'https://drive.google.com/uc?id=1-CG6cftTvQgMHlZaIwmyULq8zm_P9_Q4' -O base.zip
+          gh run download 47694258802 -n V22-persistent-media-compiled -D ci/harmony
+          gh run download 47707104643 -n V27-video-only-compiled -D ci/video
+          gh run download 47708569520 -n V28-entrance-list-compiled -D ci/v28
+      - name: Assemble and verify approved runtime
+        run: python release/package_v28.py
+      - name: Publish portable ZIP
+        run: |
+          if gh release view v28.0 >/dev/null 2>&1; then
+            gh release upload v28.0 SvR-Forge-V28-Windows-x64.zip SHA256SUMS.txt --clobber
+            gh release edit v28.0 --draft=false --latest --notes-file release/V28.md
+          else
+            gh release create v28.0 SvR-Forge-V28-Windows-x64.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title "SvR Forge V28 | Windows x64" --notes-file release/V28.md --latest
+          fi
+          gh release view v28.0 --json url,isDraft,assets,tagName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SvR-Forge-V28-Windows-x64
+          path: |
+            SvR-Forge-V28-Windows-x64.zip
+            SHA256SUMS.txt
