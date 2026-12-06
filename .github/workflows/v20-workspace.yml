@@ -1,0 +1,23 @@
+name: V20 chronological workspace
+on:
+  push:
+    branches: [v20-workspace]
+    paths: ['compat/V20Workspace/**','compat/V20Workspace.Tests/**','.github/workflows/v20-workspace.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build compat/V20Workspace/Forge.Workspace.csproj -c Release
+      - run: dotnet run --project compat/V20Workspace.Tests/Workspace.Tests.csproj -c Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V20-workspace-compiled
+          path: compat/V20Workspace/bin/Release/net10.0/Forge.Workspace.dll
+          if-no-files-found: error
