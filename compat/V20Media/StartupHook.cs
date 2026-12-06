@@ -47,7 +47,7 @@ public static class MediaHook
     static Job? active;
     static bool running;
     public static event Action<string>? Changed;
-    public static event Action<string,string>? Exported;
+    public static event Action<string,string,string>? Exported;
     public static Action? RefreshUI;
     public static void SyncRequest(Dictionary<string,object?> __1)
     {
@@ -84,7 +84,7 @@ public static class MediaHook
             if(__result["report"] is JsonArray a)a.Add("SvR Forge: mídias e render do projeto processados; rascunho mantido.");
             __result["forge_media"]="ok";
             var path=__result["svrmod"]?.ToString()??"";
-            Exported?.Invoke(__state.Scope.Key,path);
+            Exported?.Invoke(__state.Scope.Key,path,__result["texture_zip"]?.ToString()??"");
             Changed?.Invoke("Exportação concluída · "+Path.GetFileName(path));
         }
         catch(Exception ex)
