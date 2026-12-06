@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:PortIT.Controls"
-        x:Class="PortIT.MainWindow" Title="SvR Forge — Superstar Modding Studio" Width="1500" Height="920" MinWidth="1100" MinHeight="660"
+        x:Class="PortIT.MainWindow" Title="SvR Forge — Superstar Modding Studio" Width="1440" Height="860" MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterScreen" Icon="/Assets/portit.ico">
   <!-- Rebuilt 2026-11-18 (the user asked for an overhaul of the tool and the look). What changed, and why:
          * the picture is much bigger - it was squeezed by a fixed 270px mesh panel under it
@@ -10,23 +10,23 @@
            long stack
          * the actions are one block at the bottom: Port big, everything else small
        Every control keeps the name it had, so nothing in the code behind had to change. -->
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Grid RowDefinitions="Auto,*,Auto,Auto">
 
     <!-- ============================================================ header -->
-    <Border Grid.Row="0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="16,10">
-      <Grid ColumnDefinitions="Auto,*,Auto">
+    <Border Grid.Row="0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="12,6">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
         <StackPanel Orientation="Horizontal" Spacing="11" VerticalAlignment="Center">
           <c:LogoMark Width="34" Height="34" />
           <StackPanel VerticalAlignment="Center" Spacing="0">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBlock Text="SvR Forge" FontSize="19" FontWeight="Bold" />
-              <Border Classes="tag" VerticalAlignment="Center"><TextBlock Text="developer preview" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentHi}" /></Border>
+              <Border Classes="tag" VerticalAlignment="Center"><TextBlock Text="0.2 layout" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentHi}" /></Border>
             </StackPanel>
             <TextBlock Classes="sub" FontSize="11.5" Text="WWE 2K19 - 2K26 and AEW Fight Forever  →  SvR 2011" />
           </StackPanel>
         </StackPanel>
 
-        <Border Grid.Column="1" Margin="26,0,12,0" VerticalAlignment="Center" MaxWidth="560" HorizontalAlignment="Left" Classes="field">
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0" VerticalAlignment="Center" Classes="field">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <TextBlock Classes="faint" Text="SvR game" VerticalAlignment="Center" Margin="12,0,8,0" />
             <TextBox Grid.Column="1" x:Name="GameBox" Classes="bare" Watermark="SvR 2011 game folder (the one with pac\ch)" />
@@ -34,32 +34,37 @@
           </Grid>
         </Border>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-          <Button x:Name="BigModelButton" Content="Big-model DLL…" Classes="quiet"
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <Button x:Name="BigModelButton" Content="Big-model DLL" Classes="quiet"
                   ToolTip.Tip="Install / check PortIT's big-model DLL (xinput1_4.dll) in the game folder: needed for full-detail models and their HD textures" />
-          <Button x:Name="SuggestButton" Content="Suggest an idea…" Classes="quiet"
+          <Button x:Name="SuggestButton" Content="Ideas" Classes="quiet"
                   ToolTip.Tip="Open the SvR Forge issue tracker. Do not upload private model files." />
-          <Button x:Name="ReportButton" Content="Report a problem…" Classes="quiet"
+          <Button x:Name="ReportButton" Content="Support" Classes="quiet"
                   ToolTip.Tip="Open the SvR Forge issue tracker. Nothing is uploaded automatically." />
           <Button x:Name="DiscordButton" IsVisible="False" IsEnabled="False" />
         </StackPanel>
       </Grid>
     </Border>
 
-    <Grid Grid.Row="1" Margin="12,12,12,8" ColumnDefinitions="330,8,*,8,392">
+    <Grid Grid.Row="1" Margin="8,6,8,4" RowDefinitions="Auto,*">
+      <Grid x:Name="CompactNav" IsVisible="False" ColumnDefinitions="*,6,*" Margin="0,0,0,6">
+        <Button x:Name="CompactSourceButton" Content="1 · Wrestler" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        <Button x:Name="CompactSettingsButton" Grid.Column="2" Content="2 · Settings" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      </Grid>
+      <Grid x:Name="Workspace" Grid.Row="1" ColumnDefinitions="270,6,*,6,350">
 
       <!-- ============================================================ left: pick a wrestler -->
-      <Border Grid.Column="0" Classes="panel" Padding="13">
+      <Border x:Name="SourcePanel" Grid.Column="0" Classes="panel" Padding="9">
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <Border Classes="bar" />
             <TextBlock Grid.Column="1" Classes="h" Text="1 · Wrestler" />
             <TextBlock Grid.Column="2" x:Name="CountText" Classes="faint" Text="nothing loaded" VerticalAlignment="Center" />
           </Grid>
-          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,11,0,8">
-            <ToggleButton x:Name="Src2K" Content="WWE 2K19 - 2K26" IsChecked="True" Classes="chip" />
-            <ToggleButton x:Name="SrcAEW" Content="AEW Fight Forever" Classes="chip" />
-          </StackPanel>
+          <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,7,0,6">
+            <ToggleButton x:Name="Src2K" Content="WWE 2K" IsChecked="True" Classes="chip" Margin="0,0,4,4" ToolTip.Tip="WWE 2K19 – 2K26" />
+            <ToggleButton x:Name="SrcAEW" Content="AEW FF" Classes="chip" Margin="0,0,4,4" ToolTip.Tip="AEW Fight Forever" />
+          </WrapPanel>
           <Grid Grid.Row="2" ColumnDefinitions="*,6,Auto,6,Auto" Margin="0,0,0,6">
             <TextBox x:Name="SourceBox" Watermark="Folder with the 2K wrestlers" />
             <Button Grid.Column="2" x:Name="SourceBrowse" Content="…" ToolTip.Tip="Choose a folder: a 2K game, a mods folder or one wrestler's folder" />
@@ -67,7 +72,7 @@
           </Grid>
           <Grid Grid.Row="3" ColumnDefinitions="*,6,Auto" Margin="0,0,0,10">
             <TextBox x:Name="SearchBox" Watermark="Find a wrestler" />
-            <Button Grid.Column="2" x:Name="OpenModelButton" Content="Model folder…"
+            <Button Grid.Column="2" x:Name="OpenModelButton" Content="Model…"
                     ToolTip.Tip="Open a model folder: one wrestler's folder (with BaseModel and its attire), or a folder of 2K mods / chNNNNN.pac packs - it opens at once" />
           </Grid>
           <ListBox Grid.Row="4" x:Name="WrestlerList" Classes="rows">
@@ -85,38 +90,38 @@
           </ListBox>
         </Grid>
       </Border>
-      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <GridSplitter x:Name="LeftSplitter" Grid.Column="1" ResizeDirection="Columns" />
 
       <!-- ============================================================ centre: the picture, then pieces / report -->
-      <Grid Grid.Column="2" RowDefinitions="*,8,250">
+      <Grid Grid.Column="2" RowDefinitions="3*,6,2*">
         <Border Classes="panel" ClipToBounds="True">
-          <Grid>
-            <Image x:Name="PreviewImage" Stretch="Uniform" Margin="8" />
-            <StackPanel x:Name="PreviewEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <Grid RowDefinitions="Auto,*,Auto,Auto">
+            <Image Grid.Row="1" x:Name="PreviewImage" Stretch="Uniform" Margin="4" />
+            <StackPanel Grid.Row="1" x:Name="PreviewEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
               <c:LogoMark Width="72" Height="72" Opacity="0.5" />
               <TextBlock Classes="sub" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="400"
                          Text="Pick a wrestler on the left. You can look at the model in 3D before you port it, and untick anything you do not want." />
             </StackPanel>
-            <StackPanel Margin="16,12" HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="1">
+            <StackPanel Grid.Row="0" Margin="8,5" HorizontalAlignment="Stretch" Spacing="1">
               <TextBlock Classes="faint" Text="PREVIEW" FontWeight="SemiBold" FontSize="10" />
-              <TextBlock x:Name="PreviewTitle" FontWeight="SemiBold" Foreground="{StaticResource AccentHi}" />
+              <TextBlock x:Name="PreviewTitle" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Foreground="{StaticResource AccentHi}" />
             </StackPanel>
             <!-- the model in 3D, turned with the mouse like Blender (2026-11-12); the 2K model as well as the port (2026-11-18) -->
             <!-- share it: a clean, bigger picture made for posting (2026-11-19) -->
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,12" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-            <Button x:Name="CopyPicButton" Content="Copy picture" IsEnabled="False" Padding="14,7"
+            <WrapPanel Grid.Row="3" Orientation="Horizontal" Margin="6,2,6,4" HorizontalAlignment="Center">
+            <Button x:Name="CopyPicButton" Content="Copy" IsEnabled="False" Padding="10,4" Margin="2"
                     ToolTip.Tip="Copy a clean picture of this wrestler - front, side and back, with the name - to paste anywhere.&#x0a;In Discord: click the message box and press Ctrl+V." />
-            <Button x:Name="SavePicButton" Content="Save picture…" IsEnabled="False" Padding="14,7"
+            <Button x:Name="SavePicButton" Content="Save PNG…" IsEnabled="False" Padding="10,4" Margin="2"
                     ToolTip.Tip="Save that picture as a PNG file" />
-            <Button x:Name="View3DButton" Content="3D view" IsEnabled="False" Padding="16,7"
+            <Button x:Name="View3DButton" Content="3D view" IsEnabled="False" Padding="12,4" Margin="2"
                     Classes="accent"
                     ToolTip.Tip="Turn the model with the mouse, zoom in close, see it from any side (like Blender).&#x0a;It works before porting too: it opens the 2K / mod model, and once you have ported, the window&apos;s &quot;2K model&quot; button switches between the two." />
-            </StackPanel>
+            </WrapPanel>
             <!-- the two outfits: what he wears in the ring, what he walks out in (each with its own meshes and picture) -->
-            <StackPanel x:Name="OutfitBar" Margin="16,12" HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal" Spacing="6" IsVisible="False">
+            <StackPanel Grid.Row="2" x:Name="OutfitBar" Margin="6,2" HorizontalAlignment="Center" Orientation="Horizontal" Spacing="4" IsVisible="False">
               <ToggleButton x:Name="OutfitRing" Content="Ring attire" IsChecked="True" Classes="chip"
                             ToolTip.Tip="What he wears in the match: its meshes below, its picture here" />
-              <ToggleButton x:Name="OutfitEntrance" Content="Entrance outfit" Classes="chip"
+              <ToggleButton x:Name="OutfitEntrance" Content="Entrance" Classes="chip"
                             ToolTip.Tip="What he walks out in (worn only for the entrance): its own meshes below, its own picture here" />
             </StackPanel>
           </Grid>
@@ -133,26 +138,26 @@
                 </StackPanel>
               </TabItem.Header>
               <Grid RowDefinitions="Auto,*" Margin="13,4,13,12">
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,4">
                   <Button x:Name="SourcePreviewButton" Content="Update preview" IsEnabled="False" Padding="10,3" FontSize="12"
                           ToolTip.Tip="Draw the source model again without the unticked pieces. You do not normally need this - the picture follows your ticks by itself." />
-                  <TextBlock Classes="faint" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                             Text="Untick what you do not want. Click a row to light that piece up in orange." />
-                </StackPanel>
+                  <TextBlock Grid.Column="1" Margin="8,0,0,0" Classes="faint" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             Text="Untick to remove; click a row to highlight." ToolTip.Tip="Untick what you do not want. Click a row to light that piece up in orange." />
+                </Grid>
                 <ListBox Grid.Row="1" x:Name="MeshList" Classes="rows">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
                       <Border Classes="row">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
                           <CheckBox IsChecked="{Binding Keep, Mode=TwoWay}" IsEnabled="{Binding CanRemove}" MinWidth="0" Margin="0,0,8,0"
                                     ToolTip.Tip="{Binding TickTip}" />
                           <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding SubText}" FontSize="10" Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding SubText}" ToolTip.Tip="{Binding SubText}" FontSize="10" Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock FontSize="10" Classes="faint" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+                            <TextBlock FontSize="10" Classes="faint" Text="{Binding Kind}" TextTrimming="CharacterEllipsis" />
                           </StackPanel>
-                          <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Detail}" Margin="10,0" VerticalAlignment="Center" />
-                          <Border Grid.Column="3" Classes="pill" VerticalAlignment="Center"><TextBlock Text="{Binding Kind}" FontSize="10" Foreground="{StaticResource Dim}" /></Border>
-                          <Button Grid.Column="4" Content="Show" Tag="{Binding Name}" Click="OnShowMesh" Padding="8,2" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"
+                          <Button Grid.Column="2" Content="Show" Tag="{Binding Name}" Click="OnShowMesh" Padding="8,2" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"
                                   ToolTip.Tip="Draw the model with this piece in orange, to see which one it is" />
                         </Grid>
                       </Border>
@@ -170,18 +175,18 @@
           </TabControl>
         </Border>
       </Grid>
-      <GridSplitter Grid.Column="3" ResizeDirection="Columns" />
+      <GridSplitter x:Name="RightSplitter" Grid.Column="3" ResizeDirection="Columns" />
 
       <!-- ============================================================ right: the settings, then the actions -->
-      <Border Grid.Column="4" Classes="panel" Padding="13">
-        <Grid RowDefinitions="Auto,*,Auto">
+      <Border x:Name="SettingsPanel" Grid.Column="4" Classes="panel" Padding="9">
+        <Grid RowDefinitions="Auto,*">
           <Grid ColumnDefinitions="Auto,*">
             <Border Classes="bar" />
             <TextBlock Grid.Column="1" Classes="h" Text="2 · Settings" />
           </Grid>
 
           <!-- (the choices scroll: on a 1366x768 screen the Port button fell off the bottom - user report 2026-11-14) -->
-          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,10,6,0">
+          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
             <StackPanel Spacing="6">
 
               <Border Classes="well" Padding="10,8">
@@ -279,7 +284,7 @@
                     <ComboBox x:Name="HairBox" HorizontalAlignment="Stretch"
                               ToolTip.Tip="Long hair, ponytails and braids swing in matches, like the game's own long-haired superstars: PortIT adds hair bones (kami_b chains) and writes the game's hair settings for each one.&#x0a;Gentle = barely moves, Like the game = the settings the game's own superstars use, Loose = swings more.&#x0a;Try it in the 3D view's Hair test first. If a match hangs on loading or crashes, port again with this off and tell us." />
                   </StackPanel>
-                  <CheckBox x:Name="FaceCheck" Content="Face animation (weights from a stock SvR head)" IsChecked="True" />
+                  <CheckBox x:Name="FaceCheck" IsChecked="True"><TextBlock Text="Face animation (stock SvR head)" TextWrapping="Wrap" /></CheckBox>
                   <StackPanel Spacing="3">
                     <TextBlock Classes="label" Text="Pose on the select screen" />
                     <ComboBox x:Name="PoseBox" HorizontalAlignment="Stretch" MaxDropDownHeight="420"
@@ -310,38 +315,34 @@
             </StackPanel>
           </ScrollViewer>
 
-          <!-- (the buttons stay out of the scroller: the Port button must be on screen whatever the screen size) -->
-          <StackPanel Grid.Row="2" Spacing="7" Margin="0,12,0,0">
-            <Border Classes="bar2" />
-            <Button x:Name="PortButton" Classes="accent big" Content="Port to SvR 2011" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="False" />
-            <Grid ColumnDefinitions="*,7,*">
-              <Button x:Name="PortAllButton" Content="Port every attire" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="False"
-                      ToolTip.Tip="Port every attire this wrestler has, one after the other, with the settings above.&#x0a;Each attire becomes its own mod folder." />
-              <Button Grid.Column="2" x:Name="ShareButton" Content="Share this wrestler…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="False"
-                      ToolTip.Tip="Opens the one file to send someone: the zip with the model AND its HD textures." />
-            </Grid>
-            <Grid ColumnDefinitions="*,7,*">
-              <Button x:Name="OpenButton" Content="Open folder" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="False" />
-              <Button Grid.Column="2" x:Name="InstallButton" Content="Install to game…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="False"
-                      ToolTip.Tip="Copies the mod into Mods\Superstars of the SvR game folder above (an existing one with the same id is backed up first)" />
-            </Grid>
-            <Grid ColumnDefinitions="*,7,*">
-              <Button x:Name="AttireButton" Content="Install as attire…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="False"
-                      ToolTip.Tip="The port as an attire of a superstar the game has (a new attire, or replacing one) - Mods\Attires, like the Mod Maker's Attires page" />
-              <!-- replace a superstar the game already has, in the game's own pac file (not an attire mod) -->
-              <Button Grid.Column="2" x:Name="ReplaceButton" Content="Replace a superstar…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="False"
-                      ToolTip.Tip="Puts this model over the game's OWN superstar - the one picked as the body type above. They keep their name, stats, moves and entrance, and look new in every attire and every menu.&#x0a;This changes the game's own file (pac\ch\chNNN.pac). The original is backed up first, and PortIT can put it back." />
-            </Grid>
-          </StackPanel>
         </Grid>
       </Border>
+      </Grid>
     </Grid>
 
+    <!-- Action bar is outside all scrolling content and uses the entire window width. -->
+    <Border Grid.Row="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="6,3">
+      <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button Margin="2" Padding="10,5" x:Name="PortButton" Classes="accent" Content="Port to SvR 2011" HorizontalContentAlignment="Center" IsEnabled="False" />
+          <Button Margin="2" Padding="10,5" x:Name="PortAllButton" Content="Port all" HorizontalContentAlignment="Center" IsEnabled="False"
+                      ToolTip.Tip="Port every attire this wrestler has, one after the other, with the settings above.&#x0a;Each attire becomes its own mod folder." />
+          <Button Margin="2" Padding="10,5" x:Name="ShareButton" Content="Share…" HorizontalContentAlignment="Center" IsEnabled="False"
+                      ToolTip.Tip="Opens the one file to send someone: the zip with the model AND its HD textures." />
+          <Button Margin="2" Padding="10,5" x:Name="OpenButton" Content="Open folder" HorizontalContentAlignment="Center" IsEnabled="False" />
+          <Button Margin="2" Padding="10,5" x:Name="InstallButton" Content="Install…" HorizontalContentAlignment="Center" IsEnabled="False"
+                      ToolTip.Tip="Copies the mod into Mods\Superstars of the SvR game folder above (an existing one with the same id is backed up first)" />
+          <Button Margin="2" Padding="10,5" x:Name="AttireButton" Content="As attire…" HorizontalContentAlignment="Center" IsEnabled="False"
+                      ToolTip.Tip="The port as an attire of a superstar the game has (a new attire, or replacing one) - Mods\Attires, like the Mod Maker's Attires page" />
+          <Button Margin="2" Padding="10,5" x:Name="ReplaceButton" Content="Replace…" HorizontalContentAlignment="Center" IsEnabled="False"
+                      ToolTip.Tip="Puts this model over the game's OWN superstar - the one picked as the body type above. They keep their name, stats, moves and entrance, and look new in every attire and every menu.&#x0a;This changes the game's own file (pac\ch\chNNN.pac). The original is backed up first, and PortIT can put it back." />
+      </WrapPanel>
+    </Border>
+
     <!-- ============================================================ status -->
-    <Border Grid.Row="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,6">
+    <Border Grid.Row="3" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,6">
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock x:Name="StatusText" Classes="faint" Text="Ready." TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <ProgressBar Grid.Column="1" x:Name="Busy" IsIndeterminate="True" IsVisible="False" Width="190" Height="4" VerticalAlignment="Center" Margin="14,0,0,0" />
+        <ProgressBar Grid.Column="1" x:Name="Busy" IsIndeterminate="True" IsVisible="False" Width="96" Height="4" VerticalAlignment="Center" Margin="14,0,0,0" />
       </Grid>
     </Border>
   </Grid>
