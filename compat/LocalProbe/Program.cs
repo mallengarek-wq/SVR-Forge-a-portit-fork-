@@ -16,6 +16,7 @@ class Probe
     static void Setup<T>() where T:Application,new()=>AppBuilder.Configure<T>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont().SetupWithoutStarting();
     static void Main(string[] args)
     {
+        if(args[0]=="--final-pac"){var asm=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]));var type=asm.GetType("Forge.Media.FinalPac",true)!;var count=type.GetMethod("Apply")!.Invoke(null,[args[2],args[3],args[4]]);Console.WriteLine("Final PAC vertices: "+count);return;}
         if(args[0]=="--model"){ModelProbe.Run(args[1],args[2]);return;}
         string folder=Path.GetFullPath(args[0]);
         AssemblyLoadContext.Default.Resolving+=(context,name)=>{
