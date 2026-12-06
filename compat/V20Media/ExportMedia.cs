@@ -13,7 +13,7 @@ public sealed record Choice(string ModId, string Song, string Movie, string Voic
     public bool Any => new[]{Song,Movie,Voice,Moves,Entrance,Music,Titantron,Announcer,Call}.Any(s=>s.Length>0);
     public void Validate()
     {
-        if (!Regex.IsMatch(ModId, @"^[a-zA-Z0-9_-]+$")) throw new InvalidDataException("Informe um ID de mod válido (letras, números, _ e -).");
+        if (string.IsNullOrWhiteSpace(ModId) || ModId.Length>150 || ModId.IndexOfAny(Path.GetInvalidFileNameChars())>=0 || ModId.IndexOfAny(['/','\\',':'])>=0 || ModId is "." or ".." || ModId.EndsWith('.') || ModId.EndsWith(' ')) throw new InvalidDataException("Informe um ID de mod válido.");
         CheckFile(Song,Audio); CheckFile(Voice,Audio); CheckFile(Movie,[".bik",".mp4"]); CheckFile(Moves,[".txt"]);
         CheckId(Entrance,0,65535,"Entrada"); CheckId(Music,1,253,"Música nativa"); CheckId(Titantron,0,65535,"Titantron nativo"); CheckId(Call,0,83,"Apelido");
         if(Announcer.Length>0&&!Regex.IsMatch(Announcer,@"^[A-Z0-9]{1,24}$")) throw new InvalidDataException("Anunciador: use o código de 1–24 letras maiúsculas/números.");
