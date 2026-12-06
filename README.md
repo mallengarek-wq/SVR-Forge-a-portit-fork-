@@ -5,7 +5,7 @@
 <h1 align="center">SvR Forge</h1>
 
 > [!WARNING]
-> **Developer preview 0.1.0-dev.** Independent fork of [PortIT](https://github.com/isMrSUL/PortIT) by SUL (MrSUL), based on official 1.4.1. The custom V18.2 editor has not yet been merged. No stable release is available; do not replace your existing editor.
+> **Developer preview 0.2.0-layout.** Independent fork of [PortIT](https://github.com/isMrSUL/PortIT) by SUL (MrSUL), based on official 1.4.1. The custom V18.2 editor has not yet been merged. No stable release is available; do not replace your existing editor.
 
 
 <p align="center">
@@ -19,7 +19,11 @@
   <a href="bigmodel_dll">Big-model DLL source</a>
 </p>
 
-![PortIT main window](docs/images/main_window.png)
+![Upstream PortIT 1.4.1 main window (historical reference)](docs/images/main_window.png)
+
+## Responsive layout preview
+
+The `develop` branch moves the seven conversion and installation actions into a full-width footer. The central preview and mesh list resize together; narrow windows use a switchable sidebar without recreating controls. Native window sizing respects the display working area and DPI. See [layout changes and acceptance tests](docs/FORGE_LAYOUT.md).
 
 ## Quick start
 
