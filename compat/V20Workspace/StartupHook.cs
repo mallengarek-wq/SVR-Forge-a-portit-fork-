@@ -59,7 +59,7 @@ public sealed class Workspace
     bool disposed, focusMode;
     GridLength leftWidth,rightWidth;
     Control left=null!,right=null!,splitLeft=null!,splitRight=null!;
-    Button focusButton=null!;
+    Button focusButton=null!,addShortcut=null!;
     static readonly string[] Names=["Origem","Personagem","Trajes e 3D","Entrada e mídia","Revisão","Exportação"];
     static readonly string[] Hints=[
         "Abra um modelo WWE 2K / AEW ou um SVRMOD existente. Escolha o personagem na lista.",
@@ -102,7 +102,7 @@ public sealed class Workspace
         var b=new Button{Content=text,Padding=new Thickness(10,6),Margin=new Thickness(2),HorizontalAlignment=HorizontalAlignment.Left};
         b.Click+=(_,_)=>action();return b;
     }
-    static void Accent(Button b,bool on){if(on)b.Classes.Add("accent");else b.Classes.Remove("accent");}
+    static void Accent(Button b,bool on){if(on&&!b.Classes.Contains("accent"))b.Classes.Add("accent");else if(!on&&b.Classes.Contains("accent"))b.Classes.Remove("accent");}
     static void Row(Control c,int row){Grid.SetRow(c,row);}
     static void Cell(Control c,int row,int col){Grid.SetRow(c,row);Grid.SetColumn(c,col);}
     void Move(Control c,Panel to,int row=0,int col=0)
@@ -177,7 +177,7 @@ public sealed class Workspace
         workspace.ColumnDefinitions[4].Width=new GridLength(330);
         leftWidth=workspace.ColumnDefinitions[0].Width;rightWidth=workspace.ColumnDefinitions[4].Width;
         // Move entire original configuration groups, not their descendants.
-        var centerHolder=new Grid();
+        var centerHolder=new Grid{RowDefinitions=new RowDefinitions("Auto,*")};
         Add(workspace,centerHolder,0,2);
         var modelPage=new Grid{RowDefinitions=new RowDefinitions("Auto,*")};
         Move(primary,modelPage,0);
@@ -191,23 +191,25 @@ public sealed class Workspace
             cr[0].Height=new GridLength(3,GridUnitType.Star);cr[1].Height=new GridLength(6);cr[2].Height=new GridLength(2,GridUnitType.Star);
         }
         SeparatePreview();
-        var projectPage=new Grid{RowDefinitions=new RowDefinitions("Auto,Auto,*")};
+        var projectPage=new Grid{RowDefinitions=new RowDefinitions("Auto,*")};
         var slotBar=new WrapPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(5,5,5,0)};
         for(int i=0;i<4;i++){int n=i+1;slots[i]=B("Attire "+n,()=>Safe(()=>GoSlot(n)));slotBar.Children.Add(slots[i]);}
-        slotBar.Children.Add(B("+ Adicionar traje",()=>Safe(()=>{
-            F<Button>("AddAttireSlotButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Dispatcher.UIThread.Post(()=>Safe(()=>{Refresh();if(liveSlots.Count>0)GoSlot(liveSlots.Keys.Max());}),DispatcherPriority.Background);
-        })));
-        projectPage.Children.Add(slotBar);
-        slotHint=Text("Cada traje mantém suas próprias malhas e prévias de luta e entrada.",11);slotHint.Margin=new Thickness(8,3,8,6);Row(slotHint,1);projectPage.Children.Add(slotHint);
+        addShortcut=B("+ Adicionar traje",()=>Safe(()=>{
+            workTabs.SelectedIndex=1;
+            project.IsExpanded=true;
+            var original=F<Button>("AddAttireSlotButton");
+            if(original.IsEnabled)original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }));
+        slotBar.Children.Add(addShortcut);centerHolder.Children.Add(slotBar);
+        slotHint=Text("Cada traje mantém suas próprias malhas e prévias de luta e entrada.",11);slotHint.Margin=new Thickness(8,3,8,6);projectPage.Children.Add(slotHint);
         var projectContent=new StackPanel{Spacing=4,Margin=new Thickness(5)};
         Move(project,projectContent);
         Rename(project,"Projeto SVRMOD · Attires, renders e configurações individuais");
         bool expanded=project.IsExpanded;undo.Add(()=>project.IsExpanded=expanded);project.IsExpanded=true;
         projectScroll=new ScrollViewer{Content=projectContent,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};
-        Row(projectScroll,2);projectPage.Children.Add(projectScroll);
+        Row(projectScroll,1);projectPage.Children.Add(projectScroll);
         workTabs=new TabControl{ItemsSource=new[]{new TabItem{Header="Modelo / edição 3D",Content=modelPage},new TabItem{Header="Trajes 1–4 / projeto",Content=projectPage}},SelectedIndex=0};
-        centerHolder.Children.Add(workTabs);
+        Row(workTabs,1);centerHolder.Children.Add(workTabs);
         // Restore a useful chronological order on the right; all groups stay in their original parent.
         var oldOrder=settings.Children.ToArray();
         undo.Add(()=>{settings.Children.Clear();foreach(var c in oldOrder)settings.Children.Add(c);});
@@ -271,7 +273,7 @@ public sealed class Workspace
     void OnTab(object? s,SelectionChangedEventArgs e)
     {
         if(!ReferenceEquals(e.Source,workTabs))return;
-        if(workTabs.SelectedIndex==1){stage=2;Refresh();}
+        if(workTabs.SelectedIndex==1){stage=2;Refresh();}else if(workTabs.SelectedIndex==0){int n=Number(builtPicker.SelectedItem);selectedSlot=n>=1&&n<=4?n:1;Refresh();}
     }
     void OnWrestler(object? s,SelectionChangedEventArgs e)
     {
@@ -313,8 +315,9 @@ public sealed class Workspace
         for(int i=0;i<4;i++)
         {
             int n=i+1;bool available=n==1||liveSlots.ContainsKey(n)||builtSlots.ContainsKey(n);
-            slots[i].Content="Attire "+n+(available?"":" · vazio");slots[i].IsEnabled=available;Accent(slots[i],n==selectedSlot);
+            var label="Attire "+n+(available?"":" · vazio");if(!Equals(slots[i].Content,label))slots[i].Content=label;if(slots[i].IsEnabled!=available)slots[i].IsEnabled=available;Accent(slots[i],n==selectedSlot);
         }
+        addShortcut.IsEnabled=F<Button>("AddAttireSlotButton").IsEnabled;
         for(int i=0;i<stepButtons.Count;i++)Accent(stepButtons[i],i==stage);
         var imported=F<Control>("ImportedEditPanel").IsVisible;
         var id=F<TextBox>(imported?"ImportedModIdBox":"ModIdBox").Text??"";
@@ -330,7 +333,7 @@ public sealed class Workspace
     void GoSlot(int n)
     {
         selectedSlot=n;stage=2;
-        if(n==1){workTabs.SelectedIndex=0;}
+        if(n==1){workTabs.SelectedIndex=0;if(builtSlots.TryGetValue(1,out var first))builtPicker.SelectedItem=first;selectedSlot=1;}
         else if(liveSlots.TryGetValue(n,out var x))
         {
             workTabs.SelectedIndex=1;project.IsExpanded=true;
@@ -352,7 +355,7 @@ public sealed class Workspace
             case 0: F<TextBox>("SourceBox").Focus();break;
             case 1: identity.IsExpanded=true;body.IsExpanded=true;identity.BringIntoView();break;
             case 2: workTabs.SelectedIndex=0;primary.IsExpanded=true;break;
-            case 3: workTabs.SelectedIndex=0;primary.IsExpanded=true;F<Button>("DiscordButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));break;
+            case 3: workTabs.SelectedIndex=0;primary.IsExpanded=true;stage=3;var media=F<Button>("DiscordButton");if(media.Content?.ToString()?.StartsWith("Discord",StringComparison.OrdinalIgnoreCase)!=true&&media.IsEnabled)media.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));else stepHint.Text="Painel de mídia indisponível. Verifique forge-media.log.";break;
             case 4:
                 detail.IsExpanded=true;detail.BringIntoView();workTabs.SelectedIndex=0;
                 var report=F<TextBlock>("ReportText");
@@ -363,7 +366,7 @@ public sealed class Workspace
                 else F<Button>("PortButton").Focus();
                 break;
         }
-        Refresh();
+        stage=n;Refresh();
     }
     void SetFocus(bool value)
     {
