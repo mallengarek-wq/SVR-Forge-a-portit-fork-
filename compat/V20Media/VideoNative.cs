@@ -5,11 +5,12 @@ public static class VideoNative
 {
     public static string Prepare(string file)
     {
-        if(file.Length==0||!file.EndsWith(".mp4",StringComparison.OrdinalIgnoreCase))return file;
+        if(file.Length==0)return file;
+        if(!file.EndsWith(".mp4",StringComparison.OrdinalIgnoreCase)){if(!Valid(file))throw new InvalidDataException("Bink inválido.");return file;}
         string exe=Path.Combine(AppContext.BaseDirectory,"Forge.Video.exe");
         if(!File.Exists(exe))throw new FileNotFoundException("Conversor Bink ausente. Extraia todo o programa.",exe);
         using var source=File.OpenRead(file);string hash=Convert.ToHexString(SHA256.HashData(source));source.Close();
-        string dir=Path.Combine(DraftStore.DefaultRoot,"BinkCache",hash);Directory.CreateDirectory(dir);
+        string dir=Path.Combine(DraftStore.DefaultRoot,"BinkCacheV27",hash);Directory.CreateDirectory(dir);
         string dest=Path.Combine(dir,"movie.bik");
         if(Valid(dest))return dest;
         string tmp=Path.Combine(dir,Guid.NewGuid().ToString("N")+".bik");
