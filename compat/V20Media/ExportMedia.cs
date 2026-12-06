@@ -172,6 +172,7 @@ public static class ExportMedia
     public static void Apply(JsonObject request,JsonObject result,Choice c)
     {
         c.Validate();if(!c.Any||!IsTarget(request,c))return;
+        if(c.Movie.Length>0){c=c with{Movie=VideoNative.Prepare(c.Movie)};c.Validate();}
         string mod=Path.GetFullPath(Str(result,"svrmod"));
         if(!mod.EndsWith(".svrmod",StringComparison.OrdinalIgnoreCase)||!File.Exists(mod))throw new InvalidDataException("Exportador não devolveu SVRMOD válido.");
         var input=Str(request,"input_svrmod");
