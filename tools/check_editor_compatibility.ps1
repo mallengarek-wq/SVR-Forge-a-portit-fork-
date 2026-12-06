@@ -50,7 +50,7 @@ foreach($file in $required.Keys) {
   foreach($type in $required[$file].Keys) {
    foreach($method in $required[$file][$type]) {
     $total++
-    if (!$types.ContainsKey($type) -or !$types[$type].Contains($method)) { $missing.Add("$file : $type::$method") }
+    if (!$types.ContainsKey($type) -or !$types[$type].Contains($method)) { $missing.Add("${file} : ${type}::${method}") }
    }
   }
  } finally { $pe.Dispose(); $stream.Dispose() }
