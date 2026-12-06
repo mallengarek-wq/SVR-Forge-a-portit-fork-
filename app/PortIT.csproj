@@ -8,7 +8,9 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-    <Version>1.4.1</Version>
+    <Version>0.1.0-dev</Version>
+    <Product>SvR Forge</Product>
+    <Description>Independent continuation of PortIT by SUL (MrSUL).</Description>
     <ApplicationIcon>Assets/portit.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
@@ -26,9 +28,5 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.20" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.20" />
   </ItemGroup>
-  <!-- The Report / Suggest relay's address: baked in from relay.local.txt, which is NOT in git (.gitignore) - so it is
-       never in the public source. A build without the file simply has no relay (Core\Relay). 2026-11-19 -->
-  <ItemGroup Condition="Exists('relay.local.txt')">
-    <EmbeddedResource Include="relay.local.txt" LogicalName="relay.txt" />
-  </ItemGroup>
+  <!-- Upstream private relay intentionally excluded from fork builds. -->
 </Project>
