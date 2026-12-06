@@ -81,6 +81,39 @@ try
     Assert(impRender["portrait_path"]?.ToString()==picture&&impRender["render_full_path"]?.ToString()==picture&&impRender["render_small_path"]?.ToString()==picture,"all imported render paths passed to native editor");
     var imported=DraftStore.Existing(saved);
     Assert(imported.ContainsKey("song")&&imported.ContainsKey("render.dds")&&imported.ContainsKey("attire2_name"),"reopened archive displays stored media and render");
+    // Synthetic EPAC/EPK8 banks matching the real game's directory format.
+    string game=Path.Combine(root,"entrance-game"),evt=Path.Combine(game,"pac","evt");Directory.CreateDirectory(evt);
+    byte[] Evp(string name,bool bpe=false)
+    {
+        var data=new byte[100];System.Text.Encoding.ASCII.GetBytes(name).CopyTo(data,0x22);
+        if(!bpe)return data;
+        using var ms=new MemoryStream();using var wr=new BinaryWriter(ms);
+        wr.Write("BPE "u8);wr.Write(0x100);wr.Write(data.Length+5);wr.Write(data.Length);
+        wr.Write(new byte[]{255,128,254});wr.Write((ushort)data.Length);wr.Write(data);return ms.ToArray();
+    }
+    void Bank(string file,int id,string name,bool wide)
+    {
+        var b=new byte[0x4800];System.Text.Encoding.ASCII.GetBytes(wide?"EPK8":"EPAC").CopyTo(b,0);
+        System.Text.Encoding.ASCII.GetBytes("EVP ").CopyTo(b,0x800);
+        b[0x804]=(byte)(wide?4:3);b[0x806]=(byte)(wide?1:0);
+        System.Text.Encoding.ASCII.GetBytes(id.ToString()).CopyTo(b,0x80c);
+        b[0x80c+(wide?8:4)+4]=1;Evp(name,wide).CopyTo(b,0x4000);File.WriteAllBytes(file,b);
+    }
+    Bank(Path.Combine(evt,"nyujyo1.pac"),139,"JOHN CENA",false);
+    Bank(Path.Combine(evt,"nyujyo2.pac"),140,"RANDY ORTON",true);
+    Bank(Path.Combine(evt,"winning1.pac"),141,"VICTORY",false);
+    var pack=Path.Combine(game,"Mods","Moves","Custom Entrance");Directory.CreateDirectory(pack);
+    File.WriteAllBytes(Path.Combine(pack,"entrance.bin"),Evp("CUSTOM MOTION",true));
+    Write(Path.Combine(pack,"pack.txt"),"pacentry pac/evt/nyujyo.pac EVP 1500 entrance.bin\n");
+    var disabled=Path.Combine(game,"Mods","Moves","Disabled");Directory.CreateDirectory(disabled);
+    Write(Path.Combine(disabled,"disabled"),"");Write(Path.Combine(disabled,"pack.txt"),"pacentry pac/evt/nyujyo.pac EVP 1501 entrance.bin\n");
+    File.Copy(Path.Combine(pack,"entrance.bin"),Path.Combine(disabled,"entrance.bin"));
+    var catalog=EntranceCatalog.Load(game);
+    Assert(catalog.Count==3&&catalog.Any(x=>x.Id==139&&x.Name=="JOHN CENA")&&catalog.Any(x=>x.Id==140&&x.Name=="RANDY ORTON")&&catalog.Any(x=>x.Id==1500&&x.From=="Custom Entrance"),"entrance catalog reads EPAC, compressed EPK8, and enabled move packs only");
+    Assert(EntranceCatalog.Filter(catalog,"orton").Single().Id==140&&EntranceCatalog.Filter(catalog,"1500").Single().Name=="CUSTOM MOTION","entrance search by name and actual ID");
+    var savedMotion=draft with{Entrance=catalog.Single(x=>x.Id==140).Id.ToString()};store.Save(scope.Key,savedMotion);
+    Assert(store.Load(scope.Key).Entrance=="140"&&store.Load(scope.Key).Song==draft.Song,"chosen entrance persists without changing existing music");
+    Assert(EntranceCatalog.Load(Path.Combine(root,"absent")).Count==0,"missing game folder does not invent entrances");
     Console.WriteLine(count+" tests passed.");
 }
 finally{Directory.Delete(root,true);}
