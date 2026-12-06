@@ -6,6 +6,9 @@ using Avalonia.LogicalTree;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Collections;
+using System.Text.Json.Nodes;
+using System.IO.Compression;
+using System.Security.Cryptography;
 class Probe
 {
     const BindingFlags F=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
@@ -26,7 +29,15 @@ class Probe
         var all=w.GetType().GetFields(F).Where(f=>typeof(Control).IsAssignableFrom(f.FieldType)).ToDictionary(f=>f.Name,f=>(Control?)f.GetValue(w));
         Console.WriteLine("BASE ORIGINAL CONTROLS "+all.Count);
         var module=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(folder,"Forge.Media.dll"));
-        var hook=module.GetType("StartupHook",true)!;hook.GetMethod("Initialize")!.Invoke(null,null);
+        var hook=module.GetType("StartupHook",true)!;
+        object? bar=null;
+        if(args.Length==1)hook.GetMethod("Initialize")!.Invoke(null,null);
+        else{
+            var worker=Assembly.Load("PortIT.Engine").GetType("PortIT.Engine.Worker",true)!;
+            module.GetType("MediaHook",true)!.GetMethod("Install")!.Invoke(null,[worker.GetMethod("Run")]);
+            bar=Activator.CreateInstance(module.GetType("ProjectBar",true)!,[w,Path.Combine(args[2],"drafts")]);
+            bar!.GetType().GetMethod("Install")!.Invoke(bar,null);
+        }
         w.Show();Dispatcher.UIThread.RunJobs();
         var root=(Grid)w.Content!;
         if(root.RowDefinitions.Count!=4)throw new Exception("Media bar did not attach.");
@@ -35,6 +46,49 @@ class Probe
         foreach(string label in new[]{"MÍDIAS E RENDER","Música de entrada","Vídeo de entrada","Foto de render"})if(!text.Contains(label))throw new Exception("Missing visible label "+label);
         Console.WriteLine("PASS actual compiled V20.6 window, all "+all.Count+" original controls retained, all three media labels present.");
         foreach(var c in w.GetLogicalDescendants().OfType<TextBlock>().Where(x=>new[]{"MÍDIAS E RENDER","Música de entrada","Vídeo de entrada","Foto de render"}.Contains(x.Text)))Console.WriteLine(c.Text+" bounds="+c.Bounds+" visible="+c.IsEffectivelyVisible);
+        if(args.Length>1)
+        {
+            string input=Path.GetFullPath(args[1]),output=Path.GetFullPath(args[2]),picture=Path.GetFullPath(args[3]);
+            Directory.CreateDirectory(output);
+            var method=w.GetType().GetMethod("LoadExistingSvrmodWithoutWork",F)!;
+            var task=(Task)method.Invoke(w,[input,CancellationToken.None])!;
+            var until=DateTime.UtcNow.AddSeconds(90);
+            while(!task.IsCompleted&&DateTime.UtcNow<until){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+            task.GetAwaiter().GetResult();Dispatcher.UIThread.RunJobs();
+            bar!.GetType().GetMethod("Refresh")!.Invoke(bar,null);
+            var scope=Field(bar,"scope")??throw new Exception("Imported UI scope missing");
+            Console.WriteLine("PASS actual UI imported scope "+scope);
+            var buttons=(IEnumerable)Field(bar,"controls")!;
+            if(buttons.Cast<Button>().Take(7).Any(b=>!b.IsEnabled))throw new Exception("Media controls disabled on imported project.");
+            using(var z=ZipFile.OpenRead(input)){
+                z.GetEntry("entrance_theme.mp3")!.ExtractToFile(Path.Combine(output,"new-theme.mp3"),true);
+                z.GetEntry("entrance_movie.mp4")!.ExtractToFile(Path.Combine(output,"new-movie.mp4"),true);
+            }
+            var draft=Activator.CreateInstance(module.GetType("Forge.Media.Draft",true)!,[Path.Combine(output,"new-theme.mp3"),Path.Combine(output,"new-movie.mp4"),"","","","","","","",picture,picture,picture])!;
+            bar.GetType().GetMethod("Save")!.Invoke(bar,[draft]);
+            Console.WriteLine("PASS actual UI media draft saved");
+            var id=Field(scope,"ModId")?.ToString()??throw new Exception("Mod ID absent");
+            var req=new JsonObject{["command"]="save_existing_superstar",["input_svrmod"]=input,["out"]=output,["mod_id"]=id,["mod_name"]="Laredo Kid Teste",["base"]=265};
+            var wt=Assembly.Load("PortIT.Engine").GetType("PortIT.Engine.Worker",true)!;
+            var worker=Activator.CreateInstance(wt,[new Action<string>(Console.WriteLine),CancellationToken.None])!;
+            var result=(JsonObject)wt.GetMethod("Run")!.Invoke(worker,[req])!;
+            Console.WriteLine(result.ToJsonString());
+            if(result["ok"]?.GetValue<bool>()!=true||result["forge_media"]?.ToString()!="ok")throw new Exception("Actual engine export failed");
+            string mod=result["svrmod"]!.ToString();
+            using var original=ZipFile.OpenRead(input);using var exported=ZipFile.OpenRead(mod);
+            string Read(ZipArchiveEntry e){using var reader=new StreamReader(e.Open());return reader.ReadToEnd();}
+            string manifest=Read(exported.GetEntry("manifest.txt")!);
+            string Key(string k)=>manifest.Split('\n').First(x=>x.TrimStart().StartsWith(k+"=",StringComparison.OrdinalIgnoreCase)).Split('=',2)[1].Trim();
+            void Same(ZipArchiveEntry a,ZipArchiveEntry b){using var x=a.Open();using var y=b.Open();if(!SHA256.HashData(x).SequenceEqual(SHA256.HashData(y)))throw new Exception("Changed "+a.FullName);}
+            Same(original.GetEntry("ch.pac")!,exported.GetEntry("ch.pac")!);
+            Same(original.GetEntry("entrance_theme.mp3")!,exported.GetEntry(Key("song"))!);
+            Same(original.GetEntry("entrance_movie.mp4")!,exported.GetEntry(Key("movie"))!);
+            foreach(var name in new[]{"render.dds","render_full.dds","render_small.dds"}){
+                using var x=exported.GetEntry(name)!.Open();using var br=new BinaryReader(x);if(br.ReadUInt32()!=0x20534444)throw new Exception("Invalid DDS "+name);
+                br.ReadUInt32();br.ReadUInt32();var height=br.ReadUInt32();var width=br.ReadUInt32();Console.WriteLine("PASS "+name+" "+width+"x"+height);
+            }
+            Console.WriteLine("PASS actual engine exported song/movie/render and preserved ch.pac; output "+mod);
+        }
         w.Close();
     }
 }
