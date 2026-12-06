@@ -1,7 +1,7 @@
 name: Local real assembly probe build
 on:
   push:
-    branches: [v22-persistent-media]
+    branches: [v23-install-media]
     paths: ['compat/LocalProbe/**','.github/workflows/local-probe.yml']
 permissions:
   contents: read
