@@ -8,7 +8,7 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.1.0-dev</Version>
+    <Version>0.2.0-layout</Version>
     <Product>SvR Forge</Product>
     <Description>Independent continuation of PortIT by SUL (MrSUL).</Description>
     <ApplicationIcon>Assets/portit.ico</ApplicationIcon>
