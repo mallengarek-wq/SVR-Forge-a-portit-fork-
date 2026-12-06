@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using HarmonyLib;
@@ -7,6 +8,7 @@ namespace Forge.Media;
 public static class ModelCorrection
 {
     static bool Installed;
+    static readonly ConditionalWeakTable<JsonObject,object> Processed=new();
     static readonly Regex Fabric=new(@"(?:^|[_ .-])(?:cape|cloak|coat|jacket|robe|poncho|skirt|kilt|dress|scarf|towel|hood|vest|shirt|sleeve|mantle|trench|cloth|fabric|capa|casaco|saia|manto)(?:$|[_ .-]|[0-9])",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant|RegexOptions.Compiled);
     static readonly Regex Body=new(@"^M_Body(?:_\d+)?$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant|RegexOptions.Compiled);
     static string Name(JsonObject m)=>m["name"]?.ToString()??"";
@@ -25,7 +27,7 @@ public static class ModelCorrection
     {
         // Every conversion/preview/rebuild reaching the final native builder is covered.
         // No archive rewrite, no altered topology, no change to the existing media or editor.
-        try{Apply(__0,s=>StartupHook.Log(s));}
+        try{lock(Processed){if(Processed.TryGetValue(__0,out _))return;Apply(__0,s=>StartupHook.Log(s));Processed.Add(__0,new object());}}
         catch(Exception ex){StartupHook.Log("Model correction skipped: "+ex);}
     }
     public static void Apply(JsonObject spec,Action<string> report)
@@ -38,8 +40,8 @@ public static class ModelCorrection
         foreach(var attire in attires.OfType<JsonObject>())
         {
             if(attire["meshes"] is not JsonArray meshes)continue;
-            // Cloth uses the existing native material flag, NOT alpha cutout and NOT
-            // duplicated reverse triangles. No extra vertices or model-memory pages.
+            // Preserve alpha and front geometry. For a demonstrably single-layer open cloth,
+            // add a real reversed surface; the native builder retains its own memory checks.
             foreach(var m in meshes.OfType<JsonObject>())
             {
                 if(!Fabric.IsMatch(Name(m))||m["kind"]?.ToString() is "hair" or "lash" or "eye")continue;
@@ -51,7 +53,7 @@ public static class ModelCorrection
                     mat["double_sided"]=false;
                     report("Fabric real inner faces: "+Name(m)+" +"+added+" triangles");
                 }
-                else if(mat["double_sided"]?.GetValue<bool>()!=false)
+                else if(added<0 && mat["double_sided"]?.GetValue<bool>()!=true)
                 {
                     mat["double_sided"]=true;
                     report("Fabric native two-sided fallback: "+Name(m));
