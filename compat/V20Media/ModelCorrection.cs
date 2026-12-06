@@ -59,7 +59,7 @@ public static class ModelCorrection
                     report("Fabric native two-sided fallback: "+Name(m));
                 }
             }
-            try{CorrectBody(meshes,joints,report);}catch(Exception ex){report("Shoulder guard skipped: "+ex.Message);}
+            // Chest weights are corrected on the actual exported JBOY by FinalPac.
         }
     }
     sealed record Part(JsonObject Mesh,int Start,int Count);
