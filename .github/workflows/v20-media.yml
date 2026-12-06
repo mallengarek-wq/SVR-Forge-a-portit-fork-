@@ -1,7 +1,7 @@
-name: V24 model corrections
+name: V25 chest anchor
 on:
   push:
-    branches: [v24-model-corrections]
+    branches: [v25-pec-anchor]
     paths: ['compat/V20Media/**','compat/V20Media.Tests/**','.github/workflows/v20-media.yml']
   workflow_dispatch:
 permissions:
@@ -18,7 +18,7 @@ jobs:
       - run: dotnet run --project compat/V20Media.Tests/V20Media.Tests.csproj -c Release
       - uses: actions/upload-artifact@v4
         with:
-          name: V24-model-corrections-compiled
+          name: V25-chest-anchor-compiled
           path: |
             compat/V20Media/bin/Release/net10.0/Forge.Media.dll
             compat/V20Media/bin/Release/net10.0/0Harmony.dll
