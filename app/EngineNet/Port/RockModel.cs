@@ -137,10 +137,7 @@ public sealed class RockModel
         string s = m.Groups[1].Value.ToLowerInvariant() + "_";
         if (name.StartsWith("J_Eye_")) return [(s + "eye", 1.0)];
         if (name.StartsWith("J_Clavicle") || name.StartsWith("H_Shld_Pad")) return [(s + "sakotsu", 1.0)];
-        // Older Yuke's packs use OS01 for the same deltoid helper family. Preserve the
-        // clavicle/upper-arm blend instead of folding all helper influence into the upper arm.
-        // Experimental: verify posed shoulder/axilla deformation in SvR before calling this fixed.
-        if (Regex.IsMatch(name, @"^H_Delt_[LR]_(?:1|OS01)$")) return [(s + "sakotsu", 0.5), (s + "ninoude", 0.5)];
+        if (Regex.IsMatch(name, @"^H_Delt_[LR]_1$")) return [(s + "sakotsu", 0.5), (s + "ninoude", 0.5)];
         if (name.StartsWith("J_Shoulder") || name.StartsWith("H_Delt") || name.StartsWith("H_Bicep") || name.StartsWith("H_Ebw_Out")) return [(s + "ninoude", 1.0)];
         if (Regex.IsMatch(name, @"^H_Elbow_[LR]_tw01")) return [(s + "kote_x", 1.0)];
         if (Regex.IsMatch(name, @"^H_Elbow_[LR]_tw02")) return [(s + "kote_x2", 1.0)];
@@ -817,7 +814,14 @@ public sealed class RockModel
             }
             int nv = V.Length / 3;
             // the head / body seam: head vertices on a body vertex take its weights
-            if (m.Name == "M_Body") seamBody = (U(V), wl, tie);
+            if (m.Name == "M_Body")
+            {
+                // Use the final topology and the actual target joints, before gear weights
+                // are matched to skin by FullPort. Runs for each independently built outfit.
+                var bodyPositions = U(V);
+                wl = ShoulderGuard.Apply(bodyPositions, tris, wl, names11, J, line => report.Add(line));
+                seamBody = (bodyPositions, wl, tie);
+            }
             else if (m.Name == "M_Head" && seamBody != null)
             {
                 var (bp, bw, btie) = seamBody.Value;
