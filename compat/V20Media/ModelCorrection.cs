@@ -125,7 +125,7 @@ public static class ModelCorrection
                 {
                     string name=names[b];int idx=newBones.IndexOf(name);
                     if(idx<0){idx=newBones.Count;newBones.Add(name);}
-                    row.Add(new JsonArray(idx,v));
+                    row.Add(new JsonArray((double)idx,v));
                 }
                 output[i]=row;count++;
             }
