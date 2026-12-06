@@ -58,10 +58,29 @@ try
     // Test real Harmony detour against the same Worker.Run signature and result shape.
     var worker=new DummyWorker(saved);
     MediaHook.Install(typeof(DummyWorker).GetMethod(nameof(DummyWorker.Run))!);
-    MediaHook.Arm(c with{Song="",Moves="",Entrance="335",Announcer="",Call=""});
+    var store=new DraftStore(Path.Combine(root,"drafts"));var scope=new Scope("import:"+mod,"laredo","",mod);
+    var draft=new Draft(Entrance:"335",Song:store.Capture(scope.Key,song));store.Save(scope.Key,draft);
+    File.Delete(song);Assert(store.Load(scope.Key)==draft&&File.Exists(draft.Song),"draft and cached media survive restart and source deletion");
+    MediaHook.Set(scope,store.Load(scope.Key));
     var rr=worker.Run(new JsonObject{["command"]="save_existing_superstar",["mod_id"]="laredo",["input_svrmod"]=mod});
-    Assert(rr["forge_media"]?.ToString()=="ok"&&MediaHook.Pending==null,"integrated Worker.Run hook success and one shot");
+    Assert(rr["forge_media"]?.ToString()=="ok","integrated Worker.Run hook success");
     using(var z=ZipFile.OpenRead(saved))Assert(Read(z,"manifest.txt").Contains("entrance=335"),"hook exported correct entry");
+    var rr2=worker.Run(new JsonObject{["command"]="save_existing_superstar",["mod_id"]="laredo",["input_svrmod"]=mod});
+    Assert(rr2["forge_media"]?.ToString()=="ok"&&store.Load(scope.Key)==draft,"second save retains draft and media");
+    Assert(!scope.Matches(new JsonObject{["command"]="save_existing_superstar",["mod_id"]="laredo",["input_svrmod"]=saved}),"different imported file unaffected");
+    var picture=Path.Combine(root,"photo.png");Write(picture,"test image");
+    var reqRender=new JsonObject{["command"]="port",["mod_id"]="laredo kid",["id"]="source-one"};
+    var newScope=new Scope("source-one","laredo kid","source-one","");
+    var renderDraft=new Draft(Render:picture);
+    renderDraft.Choice(newScope.ModId).Validate();
+    Assert(newScope.Matches(reqRender),"real mod IDs with spaces supported");
+    DraftRequest.AddRenders(reqRender,renderDraft);
+    Assert(reqRender["command"]?.ToString()=="port_project"&&reqRender["portrait_path"]?.ToString()==picture&&reqRender["extra_attires"] is JsonArray,"new port uses native project render route");
+    var impRender=new JsonObject{["command"]="save_existing_superstar"};
+    DraftRequest.AddRenders(impRender,renderDraft with{Full=picture,Small=picture});
+    Assert(impRender["portrait_path"]?.ToString()==picture&&impRender["render_full_path"]?.ToString()==picture&&impRender["render_small_path"]?.ToString()==picture,"all imported render paths passed to native editor");
+    var imported=DraftStore.Existing(saved);
+    Assert(imported.ContainsKey("song")&&imported.ContainsKey("render.dds")&&imported.ContainsKey("attire2_name"),"reopened archive displays stored media and render");
     Console.WriteLine(count+" tests passed.");
 }
 finally{Directory.Delete(root,true);}
