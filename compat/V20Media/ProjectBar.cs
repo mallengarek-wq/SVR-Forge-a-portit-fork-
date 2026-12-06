@@ -17,7 +17,8 @@ public sealed partial class ProjectBar
     Scope? scope;
     Draft draft=new();
     TextBlock song=null!,movie=null!,render=null!,status=null!,context=null!;
-    Button full=null!,small=null!;
+    Button full=null!,small=null!,install=null!;
+    readonly Dictionary<string,(string Archive,string Hd)> exported=new(StringComparer.OrdinalIgnoreCase);
     DispatcherTimer? timer;
     bool loading;
     static readonly string[] Audio=["*.mp3","*.wav","*.m4a","*.aac","*.flac","*.wma","*.ogg"];
@@ -61,24 +62,50 @@ public sealed partial class ProjectBar
             status=Text("As escolhas são salvas automaticamente. Use Converter ou Salvar SVRMOD para gravá-las no arquivo.",11);bottom.Children.Add(status);
             var extra=new WrapPanel{Orientation=Orientation.Horizontal};
             full=MakeButton("Foto corpo",()=>Pick("Render corpo",Images,"full"));small=MakeButton("Foto busto",()=>Pick("Render busto",Images,"small"));
-            extra.Children.Add(full);extra.Children.Add(small);Grid.SetColumn(extra,1);bottom.Children.Add(extra);panel.Children.Add(bottom);
+            extra.Children.Add(full);extra.Children.Add(small);
+            install=MakeButton("Instalar SVRMOD salvo",InstallCurrent);install.Classes.Add("accent");extra.Children.Add(install);Grid.SetColumn(extra,1);bottom.Children.Add(extra);panel.Children.Add(bottom);
             block.Child=panel;root.RowDefinitions=new RowDefinitions("Auto,Auto,*,Auto");
             foreach(var x in orig){int n=positions[x];if(n>=1)Grid.SetRow(x,n+1);}
             Grid.SetRow(block,1);root.Children.Add(block);
             var shortcut=Field<Button>("DiscordButton");shortcut.Content="Entrada e mídia";shortcut.Click+=async (_,_)=>{try{await Advanced();}catch(Exception ex){status.Text=ex.Message;}};
-            MediaHook.Changed+=OnExport;w.Closed+=OnClose;
+            MediaHook.Changed+=OnExport;MediaHook.Exported+=OnSaved;MediaHook.RefreshUI=Refresh;w.Closed+=OnClose;
             timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};timer.Tick+=(_,_)=>{try{Refresh();}catch(Exception ex){status.Text=ex.Message;StartupHook.Log("Refresh: "+ex.Message);}};
             Refresh();timer.Start();
             StartupHook.Log("Persistent project bar installed");
         }
         catch
         {
-            timer?.Stop();MediaHook.Changed-=OnExport;w.Closed-=OnClose;
+            timer?.Stop();MediaHook.Changed-=OnExport;MediaHook.Exported-=OnSaved;MediaHook.RefreshUI=null;w.Closed-=OnClose;
             root.Children.Remove(block);root.RowDefinitions=rows;foreach(var x in orig)Grid.SetRow(x,positions[x]);throw;
         }
     }
+    void OnSaved(string key,string archive,string hd)=>Dispatcher.UIThread.Post(()=>{
+        if(File.Exists(archive)){exported[key]=(archive,hd);Refresh();}
+    });
+    async Task InstallCurrent()
+    {
+        var s=scope??throw new InvalidOperationException("Selecione o personagem.");
+        if(!exported.TryGetValue(s.Key,out var item)||!File.Exists(item.Archive))throw new InvalidOperationException("Converta ou salve o projeto com as mídias antes de instalar.");
+        string game=Txt("GameBox");
+        var dialog=new Window{Title="Instalar personagem",Width=500,Height=210,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        var p=new StackPanel{Margin=new Thickness(16),Spacing=12};
+        p.Children.Add(Text("Instalar "+s.ModId+" como superstar",16,true));
+        p.Children.Add(Text("O jogo deve estar fechado. A versão anterior será guardada pelo instalador nativo. O arquivo usado é "+Path.GetFileName(item.Archive)));
+        var a=new Button{Content="Instalar",Classes={"accent"}};
+        var b=new Button{Content="Cancelar"};
+        var buttons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8,Children={a,b}};p.Children.Add(buttons);
+        a.Click+=(_,_)=>dialog.Close(true);b.Click+=(_,_)=>dialog.Close(false);
+        dialog.Content=p;if(!await dialog.ShowDialog<bool>(w))return;
+        loading=true;Refresh();
+        try
+        {
+            var dest=await Task.Run(()=>InstallSaved.Run(item.Archive,game,item.Hd));
+            status.Text="Instalado e conferido: "+dest+". Abra o jogo novamente.";
+        }
+        finally{loading=false;Refresh();}
+    }
     void OnExport(string s)=>Dispatcher.UIThread.Post(()=>{status.Text=s;});
-    void OnClose(object? s,EventArgs e){timer?.Stop();MediaHook.Changed-=OnExport;MediaHook.Set(null,null);}
+    void OnClose(object? s,EventArgs e){timer?.Stop();MediaHook.Changed-=OnExport;MediaHook.Exported-=OnSaved;MediaHook.RefreshUI=null;MediaHook.Set(null,null);}
     Scope? Current()
     {
         var input=Read(w,"importedSvrmod") as string??"";
@@ -111,6 +138,7 @@ public sealed partial class ProjectBar
         bool enabled=scope!=null&&!Field<Control>("Busy").IsVisible&&!loading;
         foreach(var b in controls)if(b.IsEnabled!=enabled)b.IsEnabled=enabled;
         full.IsVisible=small.IsVisible=scope?.Input.Length>0;
+        install.IsEnabled=enabled&&scope!=null&&exported.TryGetValue(scope.Key,out var last)&&File.Exists(last.Archive);
         context.Text=scope==null?"Selecione um personagem / SVRMOD":scope.ModId+(scope.Input.Length>0?" · edição de SVRMOD":" · novo port");
         string Existing(string k,string alternate="")
         {if(existing.TryGetValue(k,out var v))return "No SVRMOD: "+v;if(alternate.Length>0&&existing.TryGetValue(alternate,out v))return "No SVRMOD: ID "+v;return "Manter original";}
@@ -144,13 +172,31 @@ public sealed partial class ProjectBar
     Task Clear(string kind)
     {
         var next=kind switch{"song"=>draft with{Song="",Music=""},"movie"=>draft with{Movie="",Titantron=""},"render"=>draft with{Render="",Full="",Small=""},_=>draft};
+        if(kind=="render")
+        {
+            if(Txt("RenderPathBox")==draft.Render)Field<TextBox>("RenderPathBox").Text="";
+            if(Txt("ImportedRenderFullPathBox")==draft.Full)Field<TextBox>("ImportedRenderFullPathBox").Text="";
+            if(Txt("ImportedRenderSmallPathBox")==draft.Small)Field<TextBox>("ImportedRenderSmallPathBox").Text="";
+        }
         Save(next);return Task.CompletedTask;
     }
     public void Save(Draft next)
     {
         var s=scope??throw new InvalidOperationException("Selecione um projeto.");
         next.Choice(s.ModId).Validate();
-        store.Save(s.Key,next);draft=next;MediaHook.Set(s,draft);
+        store.Save(s.Key,next);draft=next;exported.Remove(s.Key);
+        // Feed the original request builder as well, not just the worker detour.
+        if(next.Render.Length>0)
+        {
+            Field<TextBox>("RenderPathBox").Text=next.Render;
+            try{Field<Image>("RenderPreviewImage").Source=new Avalonia.Media.Imaging.Bitmap(next.Render);}catch(Exception ex){StartupHook.Log("Render preview: "+ex.Message);}
+        }
+        if(s.Input.Length>0)
+        {
+            if(next.Full.Length>0)Field<TextBox>("ImportedRenderFullPathBox").Text=next.Full;
+            if(next.Small.Length>0)Field<TextBox>("ImportedRenderSmallPathBox").Text=next.Small;
+        }
+        MediaHook.Set(s,draft);
         status.Text="Rascunho salvo no disco. Use Converter ou Salvar SVRMOD.";
         Refresh();
     }
