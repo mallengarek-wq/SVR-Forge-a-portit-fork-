@@ -34,8 +34,11 @@ public static class ModelProbe
         }
         if(changed==0)throw new Exception("Shoulder correction skipped");
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(specPath)!,"corrected.json"),spec.ToJsonString());
-        var run=builder.GetMethods(BindingFlags.Public|BindingFlags.Static).Single(x=>x.Name=="Run");
-        var args=run.GetParameters().Length==4?new object?[]{specPath,Path.Combine(Path.GetDirectoryName(specPath)!,"test.pac"),true,null}:new object?[]{specPath,Path.Combine(Path.GetDirectoryName(specPath)!,"test.pac"),true};
-        var result=run.Invoke(null,args);Console.WriteLine("REAL native builder result "+result);
+        var page=builder.GetField("PageLimit");if(page!=null)page.SetValue(b,1600);
+        var build=builder.GetMethods(BindingFlags.Public|BindingFlags.Instance).Single(x=>x.Name=="Build");
+        Console.WriteLine("Build signature "+build);
+        var pars=build.GetParameters();var args=new object?[pars.Length];args[0]=Path.Combine(Path.GetDirectoryName(specPath)!,"test.pac");
+        for(int i=1;i<pars.Length;i++){if(pars[i].HasDefaultValue)args[i]=pars[i].DefaultValue;else throw new Exception("Unexpected build argument "+pars[i]);}
+        var result=build.Invoke(b,args);Console.WriteLine("REAL native builder result "+result);
     }
 }
