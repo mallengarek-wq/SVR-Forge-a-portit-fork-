@@ -1,8 +1,8 @@
-name: V25 chest anchor
+name: V26 final PAC and native Bink
 on:
   push:
-    branches: [v25-pec-anchor]
-    paths: ['compat/V20Media/**','compat/V20Media.Tests/**','.github/workflows/v20-media.yml']
+    branches: [v26-final-pac-video]
+    paths: ['compat/V20Media/**','compat/V20Media.Tests/**','compat/ForgeVideo/**','.github/workflows/v20-media.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,10 +16,21 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet build compat/V20Media/Forge.Media.csproj -c Release
       - run: dotnet run --project compat/V20Media.Tests/V20Media.Tests.csproj -c Release
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build native Bink helper
+        shell: cmd
+        run: |
+          cl /nologo /O2 /MT /c /TC compat\ForgeVideo\bink_encode.c /Fobink_encode.obj
+          if errorlevel 1 exit /b 1
+          cl /nologo /O2 /MT /EHsc /std:c++17 compat\ForgeVideo\forge_video.cpp bink_encode.obj /Fe:Forge.Video.exe /link mfplat.lib mfreadwrite.lib mfuuid.lib ole32.lib propsys.lib
       - uses: actions/upload-artifact@v4
         with:
-          name: V25-chest-anchor-compiled
+          name: V26-final-pac-video-compiled
           path: |
             compat/V20Media/bin/Release/net10.0/Forge.Media.dll
             compat/V20Media/bin/Release/net10.0/0Harmony.dll
+            Forge.Video.exe
+            compat/ForgeVideo/LICENSE-upstream.txt
+            compat/ForgeVideo/bink_encode.c
+            compat/ForgeVideo/bink_encode.h
           if-no-files-found: error
