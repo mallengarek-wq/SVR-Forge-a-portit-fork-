@@ -23,6 +23,17 @@ jobs:
           cl /nologo /O2 /MT /c /TC compat\ForgeVideo\bink_encode.c /Fobink_encode.obj
           if errorlevel 1 exit /b 1
           cl /nologo /O2 /MT /EHsc /std:c++17 compat\ForgeVideo\forge_video.cpp bink_encode.obj /Fe:Forge.Video.exe /link mfplat.lib mfreadwrite.lib mfuuid.lib ole32.lib propsys.lib
+      - name: Smoke test Windows MP4 decoder and native Bink encoder
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=320x320:rate=30 -t 1 -c:v libx264 -pix_fmt yuv420p test-input.mp4
+          if ($LASTEXITCODE -ne 0) { throw "FFmpeg fixture generation failed" }
+          .\Forge.Video.exe test-input.mp4 test-output.bik
+          if ($LASTEXITCODE -ne 0) { throw "Windows Media Foundation conversion failed" }
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -of json test-output.bik
+          ffmpeg -v error -i test-output.bik -f null -
+          if ($LASTEXITCODE -ne 0) { throw "Bink decode failed" }
       - uses: actions/upload-artifact@v4
         with:
           name: V26-final-pac-video-compiled
