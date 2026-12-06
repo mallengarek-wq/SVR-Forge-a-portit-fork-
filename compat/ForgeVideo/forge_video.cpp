@@ -40,9 +40,9 @@ int wmain(int argc,wchar_t** argv){
         // fitted into the top 220 lines; use the same source on the minitron
         // strip to avoid a black stage. Scale both regions independently.
         // Conditional filter geometry is evaluated on the input dimensions.
-        std::wstring filter=L"fps=30,scale=w='if(eq(iw,ih),320,min(320,iw*220/ih))':h='if(eq(iw,ih),320,min(220,ih*320/iw))':force_divisible_by=2,pad=320:320:(ow-iw)/2:'if(eq(ih,320),0,(220-ih)/2)':black,setsar=1";
+        std::wstring filter=L"[0:v:0]fps=30,setsar=1,split=2[t][b];[t]crop=iw:'if(eq(iw,ih),ih*220/320,ih)':0:0,scale=320:220:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=320:220:(ow-iw)/2:(oh-ih)/2:black[top];[b]crop=iw:'if(eq(iw,ih),ih*100/320,ih)':0:'if(eq(iw,ih),ih*220/320,0)',scale=320:100:force_original_aspect_ratio=increase:force_divisible_by=2,crop=320:100[bottom];[top][bottom]vstack=inputs=2[out]";
         // FFmpeg uses its own codecs, not the Windows Media Foundation decoder.
-        Run(ffmpeg,{L"-hide_banner",L"-loglevel",L"error",L"-nostdin",L"-y",L"-i",fs::absolute(argv[1]).wstring(),L"-map",L"0:v:0",L"-an",L"-sn",L"-dn",L"-t",L"600",L"-vf",filter,L"-pix_fmt",L"bgra",L"-f",L"rawvideo",tmp.wstring()});
+        Run(ffmpeg,{L"-hide_banner",L"-loglevel",L"error",L"-nostdin",L"-y",L"-i",fs::absolute(argv[1]).wstring(),L"-filter_complex_threads",L"1",L"-filter_complex",filter,L"-map",L"[out]",L"-an",L"-sn",L"-dn",L"-t",L"601",L"-pix_fmt",L"bgra",L"-f",L"rawvideo",tmp.wstring()});
         constexpr size_t FRAME=320*320*4;
         auto bytes=fs::file_size(tmp);
         if(bytes==0||bytes%FRAME!=0||bytes/FRAME>18000)throw std::runtime_error("Invalid decoded frame count");
