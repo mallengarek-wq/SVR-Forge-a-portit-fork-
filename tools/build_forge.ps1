@@ -1,6 +1,6 @@
 # Build only a developer preview; never overwrite the existing editor or game files.
 [CmdletBinding()]
-param()
+param([switch]$RequireCustomEditor)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'app/PortIT.csproj'
@@ -11,6 +11,11 @@ $dist = Join-Path $root "forge-build/SvR-Forge-$version-win-x64"
 if (Test-Path $dist) { throw "Output already exists: $dist. Move or remove it yourself before rebuilding." }
 dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:DebugType=none -o $dist
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+if ($RequireCustomEditor) {
+    & (Join-Path $PSScriptRoot 'check_editor_compatibility.ps1') -Folder $dist
+} else {
+    Write-Warning 'Experimental upstream build: NOT a replacement for the custom V18.3 editor.'
+}
 $bad = Get-ChildItem $dist -Recurse -File | Where-Object {
     $_.Name -like 'oo2core*' -or $_.Name -eq 'relay.local.txt' -or $_.Extension -in '.pac','.cak','.mcd','.mdl','.tex','.utoc','.ucas','.uasset','.uexp','.pak','.svrmod'
 }
