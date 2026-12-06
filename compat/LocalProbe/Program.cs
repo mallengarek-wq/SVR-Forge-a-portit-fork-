@@ -88,6 +88,18 @@ class Probe
                 br.ReadUInt32();br.ReadUInt32();var height=br.ReadUInt32();var width=br.ReadUInt32();Console.WriteLine("PASS "+name+" "+width+"x"+height);
             }
             Console.WriteLine("PASS actual engine exported song/movie/render and preserved ch.pac; output "+mod);
+            string game=Path.Combine(output,"game");Directory.CreateDirectory(game);File.WriteAllText(Path.Combine(game,"svr2011.exe"),"test-only");
+            string old=Path.Combine(game,"Mods","Superstars",id);Directory.CreateDirectory(old);
+            File.WriteAllText(Path.Combine(old,".applied"),"song=previous-theme\n");
+            var installer=module.GetType("Forge.Media.InstallSaved",true)!;
+            var dest=(string)installer.GetMethod("Run")!.Invoke(null,[mod,game,null])!;
+            if(File.ReadAllText(Path.Combine(dest,".applied"))!="song=previous-theme\n")throw new Exception("Applied history not preserved");
+            foreach(string name in new[]{"ch.pac","render.dds","render_full.dds","render_small.dds",Key("song"),Key("movie")})
+            {
+                using var a=exported.GetEntry(name)!.Open();using var b=File.OpenRead(Path.Combine(dest,name));
+                if(!SHA256.HashData(a).SequenceEqual(SHA256.HashData(b)))throw new Exception("Installed file mismatch "+name);
+            }
+            Console.WriteLine("PASS actual engine install copied exact media and DDS plus .applied history into isolated game tree; no real game files modified.");
         }
         w.Close();
     }
