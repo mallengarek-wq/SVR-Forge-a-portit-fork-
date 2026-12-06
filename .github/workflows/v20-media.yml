@@ -1,8 +1,8 @@
-name: V27 independent video decode
+name: V28 entrance selector
 on:
   push:
-    branches: [v27-video-only]
-    paths: ['compat/V20Media/**','compat/V20Media.Tests/**','compat/ForgeVideo/**','.github/workflows/v20-media.yml']
+    branches: [v28-entrance-list]
+    paths: ['compat/V20Media/**','compat/V20Media.Tests/**','.github/workflows/v20-media.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,52 +16,8 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet build compat/V20Media/Forge.Media.csproj -c Release
       - run: dotnet run --project compat/V20Media.Tests/V20Media.Tests.csproj -c Release
-      - uses: ilammy/msvc-dev-cmd@v1
-      - name: Build Bink helper
-        shell: cmd
-        run: |
-          cl /nologo /O2 /MT /c /TC compat\ForgeVideo\bink_encode.c /Fobink_encode.obj
-          if errorlevel 1 exit /b 1
-          cl /nologo /O2 /MT /EHsc /std:c++17 compat\ForgeVideo\forge_video.cpp bink_encode.obj /Fe:Forge.Video.exe
-      - name: Bundle independent decoder
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
-          $url='https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip'
-          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
-          Expand-Archive ffmpeg.zip ffmpeg-dist
-          $root=Get-ChildItem ffmpeg-dist -Directory | Select-Object -First 1
-          New-Item Video -ItemType Directory -Force | Out-Null
-          Copy-Item "$($root.FullName)/bin/ffmpeg.exe" Video/
-          Get-ChildItem $root.FullName -File | Copy-Item -Destination Video/
-          & ./Video/ffmpeg.exe -version | Tee-Object Video/BUILD-VERSION.txt
-          if ($LASTEXITCODE -ne 0) { throw 'Decoder did not start' }
-          @('FFmpeg build: '+$url,'FFmpeg source: https://github.com/FFmpeg/FFmpeg','Build scripts: https://github.com/BtbN/FFmpeg-Builds','See BUILD-VERSION.txt for exact version and configuration.','FFmpeg is licensed separately under LGPL; see included license.') | Set-Content Video/SOURCE.txt
-      - name: Verify actual Windows video conversion
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
-          # Native H264 encoder is not available in LGPL builds, use MPEG-4 Part 2
-          # for this fixture; a separate supplied H264 fixture is tested below.
-          & ./Video/ffmpeg.exe -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=640x360:rate=25 -t 2 -c:v mpeg4 -q:v 3 -pix_fmt yuv420p 'video test.mp4'
-          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
-          & ./Forge.Video.exe 'video test.mp4' 'video test.bik'
-          if ($LASTEXITCODE -ne 0) { throw 'Native video conversion failed' }
-          $b=[IO.File]::ReadAllBytes("$PWD/video test.bik")
-          if ([Text.Encoding]::ASCII.GetString($b,0,4) -ne 'BIKi' -or [BitConverter]::ToUInt32($b,20) -ne 320 -or [BitConverter]::ToUInt32($b,24) -ne 320 -or [BitConverter]::ToUInt32($b,8) -ne 60) { throw 'Invalid Bink' }
-          & ./Video/ffmpeg.exe -v error -xerror -i 'video test.bik' -f null NUL
-          if ($LASTEXITCODE -ne 0) { throw 'Bink decode failed' }
-          Write-Host 'PASS Windows MP4 to Bink, 60 decoded frames'
-          & ./Video/ffmpeg.exe -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=320x320:rate=30 -t 1 -c:v mpeg4 -q:v 3 square.mp4
-          if ($LASTEXITCODE -ne 0) { throw 'Square fixture failed' }
-          & ./Forge.Video.exe square.mp4 square.bik
-          if ($LASTEXITCODE -ne 0) { throw 'Square movie failed' }
-          Write-Host 'PASS square composite conversion'
       - uses: actions/upload-artifact@v4
         with:
-          name: V27-video-only-compiled
-          path: |
-            compat/V20Media/bin/Release/net10.0/Forge.Media.dll
-            Forge.Video.exe
-            Video/
+          name: V28-entrance-list-compiled
+          path: compat/V20Media/bin/Release/net10.0/Forge.Media.dll
           if-no-files-found: error
