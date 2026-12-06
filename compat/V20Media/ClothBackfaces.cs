@@ -10,7 +10,7 @@ public static class ClothBackfaces
         var pos=mesh["positions"]?.AsArray();var tri=mesh["triangles"]?.AsArray();
         var normals=mesh["normals"]?.AsArray();var uv=mesh["uvs"]?.AsArray();var weights=mesh["weights"]?.AsArray();
         if(pos==null||tri==null||normals==null||uv==null||weights==null||pos.Count==0||pos.Count!=normals.Count||pos.Count!=uv.Count||pos.Count!=weights.Count)return 0;
-        if(pos.Count>32000||tri.Count>60000)return 0; // avoid unexpectedly doubling a very large mesh; native material fallback
+        if(pos.Count>32000||tri.Count>60000)return -1; // avoid unexpectedly doubling a very large mesh; native material fallback
         var ids=new Dictionary<(long,long,long),int>();var weld=new int[pos.Count];
         for(int i=0;i<pos.Count;i++)
         {
