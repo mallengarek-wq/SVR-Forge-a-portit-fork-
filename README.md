@@ -2,11 +2,10 @@
   <img src="app/Assets/portit_256.png" width="128" alt="PortIT logo">
 </p>
 
-<h1 align="center">PortIT</h1>
+<h1 align="center">SvR Forge</h1>
 
 > [!WARNING]
-> **PortIT is no longer maintained.** I won't be updating it anymore. The last version is **1.4.1**.
-> You can still download and use it, and you're free to fork it under the MIT license, but I won't fix bugs or answer issues.
+> **Developer preview 0.1.0-dev.** Independent fork of [PortIT](https://github.com/isMrSUL/PortIT) by SUL (MrSUL), based on official 1.4.1. The custom V18.2 editor has not yet been merged. No stable release is available; do not replace your existing editor.
 
 
 <p align="center">
@@ -15,9 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download</b></a> ·
-  <a href="docs/USER_GUIDE.md"><b>User guide</b></a> ·
-  <a href="https://discord.gg/EfprRmbEt2"><b>Discord</b></a> ·
+  <a href="docs/USER_GUIDE.md"><b>Upstream user guide (historical)</b></a> ·
+  <a href="https://github.com/mallengarek-wq/SVR-Forge-a-portit-fork-/issues"><b>Issues</b></a> ·
   <a href="bigmodel_dll">Big-model DLL source</a>
 </p>
 
@@ -25,8 +23,7 @@
 
 ## Quick start
 
-1. Download **`PortIT-<version>-win-x64.zip`** from [Releases](../../releases/latest), unzip it anywhere and run
-   **`PortIT.exe`** (no install: everything is inside).
+1. Build this development branch from source (see below); no SvR Forge release is available yet. The executable is still named `PortIT.exe` internally for compatibility.
 2. Choose your SvR 2011 game folder, then click **Big-model DLL…** and **Install** (needed for full-detail models and
    their HD textures; [how and why](docs/USER_GUIDE.md#the-big-model-dll-for-full-detail)). Start the game once.
 3. Choose your source - the WWE 2K26 game folder, a folder of 2K mods (2K19 – 2K26), one wrestler's model folder
@@ -90,24 +87,16 @@ Everything is explained step by step in the **[user guide](docs/USER_GUIDE.md)**
   (PS4). No `oo2core` DLL is needed for AEW or 2K19 – 2K22 packs: PortIT unpacks Oodle Kraken itself.
 - The release download has everything else inside.
 
-## Found a bug?
+## Support
 
-**The quickest way is the "Report a problem…" button in PortIT** (top right, since 1.3.2). It asks for a link to the
-model and what went wrong, attaches PortIT's log if you let it, and sends it straight to me in private - nobody else
-sees it. Your Windows user name is removed from the log before it is sent.
+Use the [SvR Forge issue tracker](https://github.com/mallengarek-wq/SVR-Forge-a-portit-fork-/issues). The original Discord, private report relay and automatic updater are disabled in this development branch. Do not post private or paid model files, or unreviewed logs. The upstream guide is historical and may contain obsolete support links.
 
-You can also open a [new issue](https://github.com/isMrSUL/PortIT/issues/new/choose), or ask in **#help** on the
-[Discord](https://discord.gg/EfprRmbEt2).
+## Development roadmap
 
-**To get a problem fixed, I need the model.** Most bugs only happen with one model's files - without them I can't
-see the problem or test the fix. Use the Report button, or send the link to the model files to me (SUL) in a
-**private message on Discord (DMs)**. Please don't post model links in public channels or GitHub issues, and never
-share paid models without the creator's permission.
-
-## Discord
-
-**[discord.gg/EfprRmbEt2](https://discord.gg/EfprRmbEt2)** - SUL Modding, the home of PortIT and AnimIT: help when a
-port goes wrong, a ping when a new version comes out, and a place to show the wrestlers you make.
+- Recover and port the V18.2 SVRMOD editor and attire 1–4 handling.
+- Preserve independent in-ring/entrance meshes, custom renders and per-attire preview.
+- Validate all PACs, materials and geometry; run regression tests in SvR 2011.
+- Keep the 1.4.1 engine, rendering and comparison improvements.
 
 ## Build from source
 
@@ -137,7 +126,7 @@ with `bigmodel_dll/build.sh` ([Zig](https://ziglang.org/) 0.13).
 
 ## Credits
 
-Made by **SUL (MrSUL)**, with [Claude Code](https://claude.com/claude-code) as the coding assistant.
+Original PortIT made by **SUL (MrSUL)**, with [Claude Code](https://claude.com/claude-code) as the coding assistant.
 
 The SvR 2011 model builder and format code (`app/EngineNet/Build`, `Formats`; the Python originals in `app/Engine/svr`)
 started from the tools of the
