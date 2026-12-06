@@ -312,6 +312,46 @@ public partial class MainWindow : Window
             if (Directory.Exists(SourceBox.Text)) await LoadList();
         };
         InitOutfits();
+        CompactSourceButton.Click += (_, _) => SelectCompactPanel(false);
+        CompactSettingsButton.Click += (_, _) => SelectCompactPanel(true);
+        SizeChanged += (_, _) => UpdateResponsiveLayout();
+        UpdateResponsiveLayout();
+    }
+
+    // Keep the same controls (and their state) when switching layout. No new conversion path.
+    bool? compactLayout;
+    bool compactSettings;
+    void SelectCompactPanel(bool settings)
+    {
+        compactSettings = settings;
+        if (compactLayout != true) return;
+        SourcePanel.IsVisible = !settings;
+        SettingsPanel.IsVisible = settings;
+        CompactSourceButton.IsEnabled = settings;
+        CompactSettingsButton.IsEnabled = !settings;
+    }
+
+    void UpdateResponsiveLayout()
+    {
+        double w = Bounds.Width > 0 ? Bounds.Width : Width;
+        // Hysteresis prevents switching back and forth while the window is resized.
+        bool compact = w < (compactLayout == true ? 1270 : 1230);
+        if (compactLayout == compact) return;
+        compactLayout = compact;
+        CompactNav.IsVisible = compact;
+        RightSplitter.IsVisible = !compact;
+        Workspace.ColumnDefinitions[0].Width = new GridLength(compact ? 320 : 270);
+        Workspace.ColumnDefinitions[1].Width = new GridLength(6);
+        Workspace.ColumnDefinitions[2].Width = new GridLength(1, GridUnitType.Star);
+        Workspace.ColumnDefinitions[3].Width = new GridLength(compact ? 0 : 6);
+        Workspace.ColumnDefinitions[4].Width = new GridLength(compact ? 0 : 350);
+        Grid.SetColumn(SettingsPanel, compact ? 0 : 4);
+        if (compact) SelectCompactPanel(compactSettings);
+        else
+        {
+            SourcePanel.IsVisible = true;
+            SettingsPanel.IsVisible = true;
+        }
     }
 
     /// <summary>(screenshots: Render.Window) don't open the one-time Discord notice over the shot</summary>
@@ -327,8 +367,14 @@ public partial class MainWindow : Window
             if (screen == null) return;
             double scale = screen.Scaling <= 0 ? 1 : screen.Scaling;
             double maxW = screen.WorkingArea.Width / scale, maxH = screen.WorkingArea.Height / scale;
-            if (Width > maxW) Width = Math.Max(MinWidth, maxW);
-            if (Height > maxH) Height = Math.Max(MinHeight, maxH);
+            // WorkingArea excludes the taskbar. Reserve space for native window chrome.
+            maxW = Math.Max(1, maxW - 16);
+            maxH = Math.Max(1, maxH - 48);
+            MinWidth = Math.Min(MinWidth, maxW);
+            MinHeight = Math.Min(MinHeight, maxH);
+            if (Width > maxW) Width = maxW;
+            if (Height > maxH) Height = maxH;
+            UpdateResponsiveLayout();
             // (centre it again: a window shrunk after CenterScreen sits off to one side)
             Position = new Avalonia.PixelPoint(
                 screen.WorkingArea.X + (int)Math.Max(0, (screen.WorkingArea.Width - Width * scale) / 2),
