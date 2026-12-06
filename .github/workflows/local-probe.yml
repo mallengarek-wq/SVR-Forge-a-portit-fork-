@@ -1,7 +1,7 @@
 name: Local real assembly probe build
 on:
   push:
-    branches: [v23-install-media]
+    branches: [v24-model-corrections]
     paths: ['compat/LocalProbe/**','.github/workflows/local-probe.yml']
 permissions:
   contents: read
@@ -17,5 +17,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: local-real-assembly-probe
-          path: probe/
+          path: probe/LocalProbe.dll
           if-no-files-found: error
