@@ -300,23 +300,15 @@ public partial class MainWindow : Window
         BudgetBox.SelectionChanged += (_, _) => { SaveSetting("budget", BudgetBox.SelectedIndex.ToString()); HdBox.IsEnabled = FullDetail; };
         HdBox.IsEnabled = FullDetail;
         BigModelButton.Click += async (_, _) => await BigModel();
-        // (bug reports with the model link, to SUL's private Discord channel - 1.3.2)
-        ReportButton.Click += async (_, _) => await new ReportDialog(chosen?.Name ?? "",
-                                                                     Source == "aew" ? "AEW Fight Forever" : "WWE 2K",
-                                                                     ReportDialog.CollectLog(Core.Engine.LastLog, ReportText.Text ?? "")).ShowDialog(this);
+        // Open the fork's public issue tracker; no automatic log upload.
+        ReportButton.Click += (_, _) => Community.Open("https://github.com/mallengarek-wq/SVR-Forge-a-portit-fork-/issues");
         OpenModelButton.Click += async (_, _) => await OpenModel();
-        DiscordButton.Click += (_, _) => Community.Open(Community.Discord);
-        SuggestButton.Click += async (_, _) => await new SuggestDialog().ShowDialog(this);
+        // Upstream Discord integration disabled.
+        SuggestButton.Click += (_, _) => Community.Open("https://github.com/mallengarek-wq/SVR-Forge-a-portit-fork-/issues");
         Opened += async (_, _) =>
         {
             FitToScreen();
-            // (the Discord server: said once, on the first start after updating - the user's request 2026-11-13)
-            if (!SkipAnnounce && LoadSetting("discord_told") == null)
-            {
-                SaveSetting("discord_told", DateTime.Now.ToString("yyyy-MM-dd"));
-                await Community.Announce(this);
-            }
-            _ = CheckForUpdate();          // (in the background: the list loads meanwhile)
+            // No upstream Discord notice or automatic updates in this fork.
             if (Directory.Exists(SourceBox.Text)) await LoadList();
         };
         InitOutfits();
