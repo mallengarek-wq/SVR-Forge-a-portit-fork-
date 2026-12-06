@@ -24,6 +24,9 @@ public static class StartupHook
     {
         var t=Assembly.Load("PortIT.Engine").GetType("PortIT.Engine.Worker",true)!;
         MediaHook.Install(t.GetMethod("Run",BindingFlags.Public|BindingFlags.Instance,null,[typeof(JsonObject)],null)!);
+        var ui=Assembly.Load("PortIT").GetType("PortIT.Core.Engine",true)!;
+        var run=ui.GetMethods(BindingFlags.Static|BindingFlags.Public).Single(m=>m.Name=="Run"&&m.GetParameters().Length==4);
+        new Harmony("svrforge.v23.ui").Patch(run,prefix:new HarmonyMethod(typeof(MediaHook),nameof(MediaHook.SyncRequest)));
         Control.LoadedEvent.AddClassHandler<Control>((control,e)=>{
             var w=control as Window??TopLevel.GetTopLevel(control) as Window;
             if(w==null||w.GetType().FullName!="PortIT.MainWindow"||Seen.TryGetValue(w,out _))return;
@@ -44,6 +47,12 @@ public static class MediaHook
     static Job? active;
     static bool running;
     public static event Action<string>? Changed;
+    public static event Action<string,string>? Exported;
+    public static Action? RefreshUI;
+    public static void SyncRequest(Dictionary<string,object?> __1)
+    {
+        if(Dispatcher.UIThread.CheckAccess()&&__1.TryGetValue("command",out var command)&&command?.ToString() is "port" or "port_project" or "save_existing_superstar")RefreshUI?.Invoke();
+    }
     public static void Set(Scope? scope,Draft? draft)
     {lock(Gate){active=scope==null||draft==null?null:new Job(scope,draft);}}
     public static void Install(MethodInfo method)
@@ -56,7 +65,8 @@ public static class MediaHook
         __state=null;
         lock(Gate)
         {
-            if(running||active==null||!active.Scope.Matches(__0))return;
+            if(running||active==null)return;
+            if(!active.Scope.Matches(__0))return;
             var c=active.Draft.Choice(active.Scope.ModId);
             if(!c.Any&&!active.Draft.HasRender)return;
             c.Validate();DraftRequest.AddRenders(__0,active.Draft);
@@ -73,7 +83,9 @@ public static class MediaHook
             if(c.Any)ExportMedia.Apply(__0,__result,c);
             if(__result["report"] is JsonArray a)a.Add("SvR Forge: mídias e render do projeto processados; rascunho mantido.");
             __result["forge_media"]="ok";
-            Changed?.Invoke("Exportação concluída · "+Path.GetFileName(__result["svrmod"]?.ToString()??""));
+            var path=__result["svrmod"]?.ToString()??"";
+            Exported?.Invoke(__state.Scope.Key,path);
+            Changed?.Invoke("Exportação concluída · "+Path.GetFileName(path));
         }
         catch(Exception ex)
         {
