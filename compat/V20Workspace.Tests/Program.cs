@@ -78,9 +78,15 @@ class Program
     static T Get<T>(Workspace w,string n)=> (T)typeof(Workspace).GetField(n,BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(w)!;
     static void Call(Workspace w,string n,params object[] p)=>typeof(Workspace).GetMethod(n,BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(w,p);
     static bool HasParent(Control c,Control parent){for(var p=c.GetLogicalParent();p!=null;p=p.GetLogicalParent())if(ReferenceEquals(p,parent))return true;return false;}
-    static void Main()
+    static void Main(string[] args)
     {
         AppBuilder.Configure<TestApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+        if(args.Contains("--startup"))
+        {
+            var actual=new PortIT.MainWindow();actual.Show();Dispatcher.UIThread.RunJobs();
+            Check(actual.Root.RowDefinitions.Count==5,"automatic runtimeconfig startup hook installed workspace");
+            actual.Close();return;
+        }
         var f=new Fixture();f.Show();Dispatcher.UIThread.RunJobs();
         var controls=f.GetType().GetFields().Where(x=>typeof(Control).IsAssignableFrom(x.FieldType)).ToDictionary(x=>x.Name,x=>(Control)x.GetValue(f)!);
         var w=Workspace.Install(f);Dispatcher.UIThread.RunJobs();
@@ -105,3 +111,4 @@ class Program
         f.Close();Console.WriteLine(count+" tests passed");
     }
 }
+namespace PortIT { class MainWindow:Fixture {} }
