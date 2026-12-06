@@ -98,7 +98,7 @@ public static class ModelCorrection
             parts.Add(new(mesh,start,pos.Count));
         }
         if(parts.Count==0)return;
-        var corrected=ShoulderGuard.Apply(points.ToArray(),tris.ToArray(),weights,names,joints,report);
+        var corrected=PecAnchor.Apply(points.ToArray(),tris.ToArray(),weights,names,joints,report);
         // The source is split into material/bone groups. Identical coincident seam
         // vertices must retain identical corrected weights; reject an inconsistent correction.
         var seam=new Dictionary<(long,long,long),int>();
