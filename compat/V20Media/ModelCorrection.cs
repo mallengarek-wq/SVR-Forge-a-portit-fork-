@@ -44,9 +44,18 @@ public static class ModelCorrection
             {
                 if(!Fabric.IsMatch(Name(m))||m["kind"]?.ToString() is "hair" or "lash" or "eye")continue;
                 if(m["material"] is not JsonObject mat){mat=new JsonObject();m["material"]=mat;}
-                if(mat["double_sided"]?.GetValue<bool>()==true)continue;
-                mat["double_sided"]=true;
-                report("Fabric two-sided: "+Name(m));
+                int added=ClothBackfaces.Add(m);
+                if(added>0)
+                {
+                    // Real front/back surfaces need normal culling to avoid two coincident draws.
+                    mat["double_sided"]=false;
+                    report("Fabric real inner faces: "+Name(m)+" +"+added+" triangles");
+                }
+                else if(mat["double_sided"]?.GetValue<bool>()!=false)
+                {
+                    mat["double_sided"]=true;
+                    report("Fabric native two-sided fallback: "+Name(m));
+                }
             }
             try{CorrectBody(meshes,joints,report);}catch(Exception ex){report("Shoulder guard skipped: "+ex.Message);}
         }
