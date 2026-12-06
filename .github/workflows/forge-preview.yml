@@ -1,0 +1,30 @@
+name: Forge layout preview
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'app/**'
+      - 'tools/build_forge.ps1'
+      - '.github/workflows/forge-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish developer preview
+        shell: pwsh
+        run: ./tools/build_forge.ps1
+      - name: Upload preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: SvR-Forge-layout-win-x64
+          path: |
+            forge-build/*.zip
+            forge-build/*.sha256
+          if-no-files-found: error
