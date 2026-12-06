@@ -5,7 +5,7 @@
 <h1 align="center">SvR Forge</h1>
 
 > [!WARNING]
-> **Developer preview 0.2.0-layout.** Independent fork of [PortIT](https://github.com/isMrSUL/PortIT) by SUL (MrSUL), based on official 1.4.1. The custom V18.2 editor has not yet been merged. No stable release is available; do not replace your existing editor.
+> **Developer preview 0.2.0-layout.** Independent fork of [PortIT](https://github.com/isMrSUL/PortIT) by SUL (MrSUL), based on official 1.4.1. The custom V18.2/V18.3 editor has not yet been merged. **Do not use this build to replace the custom editor.** No stable release is available; do not replace your existing editor.
 
 
 <p align="center">
@@ -94,6 +94,10 @@ Everything is explained step by step in the **[user guide](docs/USER_GUIDE.md)**
 ## Support
 
 Use the [SvR Forge issue tracker](https://github.com/mallengarek-wq/SVR-Forge-a-portit-fork-/issues). The original Discord, private report relay and automatic updater are disabled in this development branch. Do not post private or paid model files, or unreviewed logs. The upstream guide is historical and may contain obsolete support links.
+
+## Release gate — preserve the custom editor
+
+V18.3 is the functional baseline. A metadata comparison found 52 missing custom MainWindow methods and 18 missing Worker methods in the upstream-based ShoulderGuard build. Do not promote that build to a replacement release. Run `tools/build_forge.ps1 -RequireCustomEditor` before any compatible release; the gate blocks missing methods. This is a static safeguard only, not proof of functional parity. A refactor may update the gate only with equivalent functional regression tests.
 
 ## Development roadmap
 
