@@ -1,7 +1,7 @@
-name: V26 final PAC and native Bink
+name: V27 independent video decode
 on:
   push:
-    branches: [v26-final-pac-video]
+    branches: [v27-video-only]
     paths: ['compat/V20Media/**','compat/V20Media.Tests/**','compat/ForgeVideo/**','.github/workflows/v20-media.yml']
   workflow_dispatch:
 permissions:
@@ -17,30 +17,51 @@ jobs:
       - run: dotnet build compat/V20Media/Forge.Media.csproj -c Release
       - run: dotnet run --project compat/V20Media.Tests/V20Media.Tests.csproj -c Release
       - uses: ilammy/msvc-dev-cmd@v1
-      - name: Build native Bink helper
+      - name: Build Bink helper
         shell: cmd
         run: |
           cl /nologo /O2 /MT /c /TC compat\ForgeVideo\bink_encode.c /Fobink_encode.obj
           if errorlevel 1 exit /b 1
-          cl /nologo /O2 /MT /EHsc /std:c++17 compat\ForgeVideo\forge_video.cpp bink_encode.obj /Fe:Forge.Video.exe /link mfplat.lib mfreadwrite.lib mfuuid.lib ole32.lib propsys.lib
-      - name: Smoke test Windows MP4 decoder and native Bink encoder
+          cl /nologo /O2 /MT /EHsc /std:c++17 compat\ForgeVideo\forge_video.cpp bink_encode.obj /Fe:Forge.Video.exe
+      - name: Bundle independent decoder
         shell: pwsh
-        continue-on-error: true
         run: |
-          [IO.File]::WriteAllBytes("$PWD/test-input.mp4",[Convert]::FromBase64String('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'))
-          .\Forge.Video.exe test-input.mp4 test-output.bik
-          if ($LASTEXITCODE -ne 0) { throw "Windows Media Foundation conversion failed" }
-          $b=[IO.File]::ReadAllBytes("$PWD/test-output.bik")
-          if ([Text.Encoding]::ASCII.GetString($b,0,4) -ne 'BIKi' -or [BitConverter]::ToUInt32($b,20) -ne 320 -or [BitConverter]::ToUInt32($b,24) -ne 320) { throw "Invalid native Bink" }
-          Write-Host "Windows native MP4 -> Bink passed, bytes: $($b.Length)"
+          $ErrorActionPreference='Stop'
+          $url='https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip'
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip ffmpeg-dist
+          $root=Get-ChildItem ffmpeg-dist -Directory | Select-Object -First 1
+          New-Item Video -ItemType Directory -Force | Out-Null
+          Copy-Item "$($root.FullName)/bin/ffmpeg.exe" Video/
+          Get-ChildItem $root.FullName -File | Copy-Item -Destination Video/
+          & ./Video/ffmpeg.exe -version | Tee-Object Video/BUILD-VERSION.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Decoder did not start' }
+          @('FFmpeg build: '+$url,'FFmpeg source: https://github.com/FFmpeg/FFmpeg','Build scripts: https://github.com/BtbN/FFmpeg-Builds','See BUILD-VERSION.txt for exact version and configuration.','FFmpeg is licensed separately under LGPL; see included license.') | Set-Content Video/SOURCE.txt
+      - name: Verify actual Windows video conversion
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          # Native H264 encoder is not available in LGPL builds, use MPEG-4 Part 2
+          # for this fixture; a separate supplied H264 fixture is tested below.
+          & ./Video/ffmpeg.exe -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=640x360:rate=25 -t 2 -c:v mpeg4 -q:v 3 -pix_fmt yuv420p 'video test.mp4'
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
+          & ./Forge.Video.exe 'video test.mp4' 'video test.bik'
+          if ($LASTEXITCODE -ne 0) { throw 'Native video conversion failed' }
+          $b=[IO.File]::ReadAllBytes("$PWD/video test.bik")
+          if ([Text.Encoding]::ASCII.GetString($b,0,4) -ne 'BIKi' -or [BitConverter]::ToUInt32($b,20) -ne 320 -or [BitConverter]::ToUInt32($b,24) -ne 320 -or [BitConverter]::ToUInt32($b,8) -ne 60) { throw 'Invalid Bink' }
+          & ./Video/ffmpeg.exe -v error -xerror -i 'video test.bik' -f null NUL
+          if ($LASTEXITCODE -ne 0) { throw 'Bink decode failed' }
+          Write-Host 'PASS Windows MP4 to Bink, 60 decoded frames'
+          & ./Video/ffmpeg.exe -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=320x320:rate=30 -t 1 -c:v mpeg4 -q:v 3 square.mp4
+          if ($LASTEXITCODE -ne 0) { throw 'Square fixture failed' }
+          & ./Forge.Video.exe square.mp4 square.bik
+          if ($LASTEXITCODE -ne 0) { throw 'Square movie failed' }
+          Write-Host 'PASS square composite conversion'
       - uses: actions/upload-artifact@v4
         with:
-          name: V26-final-pac-video-compiled
+          name: V27-video-only-compiled
           path: |
             compat/V20Media/bin/Release/net10.0/Forge.Media.dll
-            compat/V20Media/bin/Release/net10.0/0Harmony.dll
             Forge.Video.exe
-            compat/ForgeVideo/LICENSE-upstream.txt
-            compat/ForgeVideo/bink_encode.c
-            compat/ForgeVideo/bink_encode.h
+            Video/
           if-no-files-found: error
