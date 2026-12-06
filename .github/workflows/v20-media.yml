@@ -1,7 +1,7 @@
-name: V20.6 integrated media compatibility
+name: V22 persistent media and render
 on:
   push:
-    branches: [v20-compatible]
+    branches: [v22-persistent-media]
     paths: ['compat/V20Media/**','compat/V20Media.Tests/**','.github/workflows/v20-media.yml']
   workflow_dispatch:
 permissions:
@@ -18,7 +18,7 @@ jobs:
       - run: dotnet run --project compat/V20Media.Tests/V20Media.Tests.csproj -c Release
       - uses: actions/upload-artifact@v4
         with:
-          name: V20-media-compiled
+          name: V22-persistent-media-compiled
           path: |
             compat/V20Media/bin/Release/net10.0/Forge.Media.dll
             compat/V20Media/bin/Release/net10.0/0Harmony.dll
