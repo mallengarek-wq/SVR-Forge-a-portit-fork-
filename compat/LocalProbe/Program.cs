@@ -16,6 +16,17 @@ class Probe
     static void Setup<T>() where T:Application,new()=>AppBuilder.Configure<T>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont().SetupWithoutStarting();
     static void Main(string[] args)
     {
+        if(args[0]=="--media-bik")
+        {
+            var asm=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]));
+            var type=asm.GetType("Forge.Media.Choice",true)!;
+            var choice=Activator.CreateInstance(type,["mods_ch93304","",args[4],"","","","","","",""])!;
+            var req=new JsonObject{["command"]="save_existing_superstar",["mod_id"]="mods_ch93304",["input_svrmod"]=args[2]};
+            var res=new JsonObject{["ok"]=true,["svrmod"]=args[3]};
+            asm.GetType("Forge.Media.ExportMedia",true)!.GetMethod("Apply")!.Invoke(null,[req,res,choice]);
+            Console.WriteLine("Imported SVRMOD Bink export completed");
+            return;
+        }
         if(args[0]=="--final-pac"){var asm=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]));var type=asm.GetType("Forge.Media.FinalPac",true)!;var count=type.GetMethod("Apply")!.Invoke(null,[args[2],args[3],args[4]]);Console.WriteLine("Final PAC vertices: "+count);return;}
         if(args[0]=="--model"){ModelProbe.Run(args[1],args[2]);return;}
         string folder=Path.GetFullPath(args[0]);
