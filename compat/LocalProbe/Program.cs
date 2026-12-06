@@ -16,6 +16,7 @@ class Probe
     static void Setup<T>() where T:Application,new()=>AppBuilder.Configure<T>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont().SetupWithoutStarting();
     static void Main(string[] args)
     {
+        if(args[0]=="--model"){ModelProbe.Run(args[1],args[2]);return;}
         string folder=Path.GetFullPath(args[0]);
         AssemblyLoadContext.Default.Resolving+=(context,name)=>{
             string p=Path.Combine(folder,name.Name+".dll");
