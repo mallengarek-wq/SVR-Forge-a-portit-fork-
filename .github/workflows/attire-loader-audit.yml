@@ -70,6 +70,7 @@ jobs:
           if ($LASTEXITCODE -eq 0 -or (Get-FileHash $exe).Hash -ne $unknown) { throw 'unknown binary was not safely refused' }
           Write-Output 'PASS: Windows PowerShell apply, identical second apply, exact restoration, unknown executable refused, save untouched.'
           Set-Content installer-verification.txt 'PASS: Windows PowerShell apply, identical second apply, exact restoration, unknown executable refused, save untouched.'
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: verified-attire-patcher
