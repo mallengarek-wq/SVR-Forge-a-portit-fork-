@@ -19,7 +19,13 @@ jobs:
       - run: |
           cp compat/LoaderAudit/inspect.py /tmp/forge_loader_audit.py
           python /tmp/forge_loader_audit.py original/svr2011.exe > attire-audit.txt
+      - run: |
+          cp compat/LoaderAudit/verify_single_attire.py /tmp/forge_verify_single_attire.py
+          python /tmp/forge_verify_single_attire.py original/svr2011.exe | tee patch-verification.txt
+          grep -q 'PASS: 3 original cmp' patch-verification.txt
       - uses: actions/upload-artifact@v4
         with:
           name: official-attire-audit
-          path: attire-audit.txt
+          path: |
+            attire-audit.txt
+            patch-verification.txt
