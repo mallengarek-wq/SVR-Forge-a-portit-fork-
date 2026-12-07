@@ -23,6 +23,7 @@ public static class StartupHook
     static void Start()
     {
         var engine=Assembly.Load("PortIT.Engine");
+        try{HairImport.Install(engine);}catch(Exception ex){Log("Hair import hook unavailable: "+ex);}
         try{ModelCorrection.Install(engine);FinalPac.Install(engine);}catch(Exception ex){Log("Model correction unavailable: "+ex);}
         var t=engine.GetType("PortIT.Engine.Worker",true)!;
         MediaHook.Install(t.GetMethod("Run",BindingFlags.Public|BindingFlags.Instance,null,[typeof(JsonObject)],null)!);
