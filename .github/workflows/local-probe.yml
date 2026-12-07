@@ -1,7 +1,7 @@
 name: Local real assembly probe build
 on:
   push:
-    branches: [v29-hair-import]
+    branches: [v33-native-recovery]
     paths: ['compat/LocalProbe/**','.github/workflows/local-probe.yml']
 permissions:
   contents: read
