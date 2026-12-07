@@ -68,16 +68,46 @@ public sealed partial class ProjectBar
             foreach(var x in orig){int n=positions[x];if(n>=1)Grid.SetRow(x,n+1);}
             Grid.SetRow(block,1);root.Children.Add(block);
             var shortcut=Field<Button>("DiscordButton");shortcut.Content="Entrada e mídia";shortcut.Click+=async (_,_)=>{try{await Advanced();}catch(Exception ex){status.Text=ex.Message;}};
-            MediaHook.Changed+=OnExport;MediaHook.Exported+=OnSaved;MediaHook.RefreshUI=Refresh;w.Closed+=OnClose;
+            MediaHook.Changed+=OnExport;MediaHook.Exported+=OnSaved;MediaHook.RefreshUI=Refresh;MediaHook.CaptureUI=CaptureRequest;w.Closed+=OnClose;
             timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};timer.Tick+=(_,_)=>{try{Refresh();}catch(Exception ex){status.Text=ex.Message;StartupHook.Log("Refresh: "+ex.Message);}};
             Refresh();timer.Start();
             StartupHook.Log("Persistent project bar installed");
         }
         catch
         {
-            timer?.Stop();MediaHook.Changed-=OnExport;MediaHook.Exported-=OnSaved;MediaHook.RefreshUI=null;w.Closed-=OnClose;
+            timer?.Stop();MediaHook.Changed-=OnExport;MediaHook.Exported-=OnSaved;MediaHook.RefreshUI=null;MediaHook.CaptureUI=null;w.Closed-=OnClose;
             root.Children.Remove(block);root.RowDefinitions=rows;foreach(var x in orig)Grid.SetRow(x,positions[x]);throw;
         }
+    }
+    void CaptureRequest(Dictionary<string,object?> req)
+    {
+        string S(string k)=>req.TryGetValue(k,out var v)?v?.ToString()??"":"";
+        string cmd=S("command"),id=S("mod_id");
+        if(scope==null||!scope.ModId.Equals(id,StringComparison.OrdinalIgnoreCase))return;
+        if(cmd=="save_existing_superstar")
+        {
+            if(scope.Input.Length==0||S("input_svrmod").Length==0||!Path.GetFullPath(scope.Input).Equals(Path.GetFullPath(S("input_svrmod")),StringComparison.OrdinalIgnoreCase))return;
+        }
+        else
+        {
+            if(scope.Input.Length>0)return;
+            var style=Field<ComboBox>("StyleBox").SelectedItem;
+            if(style!=null&&int.TryParse(Read(style,"Base")?.ToString(),out int selected)&&selected>=100&&selected<=321)
+            {
+                req["base"]=selected;
+                string game=S("game");if(game.Length>0)req["template"]=Path.Combine(game,"pac","ch",$"ch{selected:000}.pac");
+            }
+            // The primary UI owns these options; pass the request snapshot to the worker.
+            var hair=Field<ComboBox>("HairBox").SelectedItem;
+            if(hair!=null)
+            {
+                string label=hair.ToString()??"";
+                if(label.Contains("Off",StringComparison.OrdinalIgnoreCase)||label.Contains("Deslig",StringComparison.OrdinalIgnoreCase))req["moving_hair"]=false;
+                else if(label.Contains("game",StringComparison.OrdinalIgnoreCase)||label.Contains("Gentle",StringComparison.OrdinalIgnoreCase)||label.Contains("Loose",StringComparison.OrdinalIgnoreCase)||label.Contains("jogo",StringComparison.OrdinalIgnoreCase)||label.Contains("suave",StringComparison.OrdinalIgnoreCase)||label.Contains("solto",StringComparison.OrdinalIgnoreCase))
+                    req["moving_hair"]=true;
+            }
+        }
+        req["forge_draft"]=System.Text.Json.JsonSerializer.SerializeToNode(new MediaHook.Job(scope,draft));
     }
     void OnSaved(string key,string archive,string hd)=>Dispatcher.UIThread.Post(()=>{
         if(File.Exists(archive)){exported[key]=(archive,hd);Refresh();}
@@ -105,7 +135,7 @@ public sealed partial class ProjectBar
         finally{loading=false;Refresh();}
     }
     void OnExport(string s)=>Dispatcher.UIThread.Post(()=>{status.Text=s;});
-    void OnClose(object? s,EventArgs e){timer?.Stop();MediaHook.Changed-=OnExport;MediaHook.Exported-=OnSaved;MediaHook.RefreshUI=null;MediaHook.Set(null,null);}
+    void OnClose(object? s,EventArgs e){timer?.Stop();MediaHook.Changed-=OnExport;MediaHook.Exported-=OnSaved;MediaHook.RefreshUI=null;MediaHook.CaptureUI=null;MediaHook.Set(null,null);}
     Scope? Current()
     {
         var input=Read(w,"importedSvrmod") as string??"";
