@@ -1,7 +1,7 @@
-name: V29 legacy PAC hair recovery
+name: V33 native recovery
 on:
   push:
-    branches: [v29-hair-import]
+    branches: [v33-native-recovery]
     paths: ['compat/V20Media/**','compat/V20Media.Tests/**','.github/workflows/v20-media.yml']
   workflow_dispatch:
 permissions:
@@ -18,6 +18,6 @@ jobs:
       - run: dotnet run --project compat/V20Media.Tests/V20Media.Tests.csproj -c Release
       - uses: actions/upload-artifact@v4
         with:
-          name: V29-hair-import-compiled
+          name: V33-native-recovery-compiled
           path: compat/V20Media/bin/Release/net10.0/Forge.Media.dll
           if-no-files-found: error
