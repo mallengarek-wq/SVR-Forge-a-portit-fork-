@@ -14,6 +14,7 @@ public static class ExportIntegrity
     public sealed record Settings(int Base,string Template,bool Hair,string Feel);
     static readonly AsyncLocal<Settings?> Current=new();
     public static Settings? Active=>Current.Value;
+    public static bool Enabled{get;private set;}
     public static void Install(Assembly engine)
     {
         var worker=engine.GetType("PortIT.Engine.Worker",true)!;
@@ -27,6 +28,7 @@ public static class ExportIntegrity
             h.Patch(m,prefix:new HarmonyMethod(typeof(ExportIntegrity),nameof(BeforeBuild)));
         var install=worker.GetMethod("Install",BindingFlags.Instance|BindingFlags.NonPublic,null,[typeof(JsonObject)],null)!;
         h.Patch(install,prefix:new HarmonyMethod(typeof(ExportIntegrity),nameof(BeforeInstall)),postfix:new HarmonyMethod(typeof(ExportIntegrity),nameof(AfterInstall)));
+        Enabled=true;
         StartupHook.Log("V31 native rig, moving hair, and media history hooks installed");
     }
     static string S(JsonObject o,string k)=>o[k]?.ToString()??"";
@@ -66,7 +68,7 @@ public static class ExportIntegrity
     {Current.Value=__state;return __exception;}
     public static void AuditExport(JsonObject __0,JsonObject __result)
     {
-        if(__result["ok"]?.GetValue<bool>()!=true||S(__0,"command") is not ("port" or "port_project" or "save_existing_superstar"))return;
+        if(__result["forge_attires"]!=null||__result["ok"]?.GetValue<bool>()!=true||S(__0,"command") is not ("port" or "port_project" or "save_existing_superstar"))return;
         string path=S(__result,"svrmod");if(!File.Exists(path))return;
         try
         {
