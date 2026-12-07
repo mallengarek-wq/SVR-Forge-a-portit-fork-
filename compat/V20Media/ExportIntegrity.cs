@@ -35,6 +35,7 @@ public static class ExportIntegrity
     {
         string cmd=S(req,"command");
         if(cmd is not ("port" or "port_project" or "save_existing_superstar"))return null;
+        if(int.TryParse(S(req,"base"),out int normalized))req["base"]=JsonNode.Parse(normalized.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if(cmd=="save_existing_superstar"&&!On(req,"rebuild_main"))
         {
             string input=S(req,"input_svrmod");
@@ -51,7 +52,7 @@ public static class ExportIntegrity
         string template=Path.Combine(game,"pac","ch",$"ch{b:000}.pac");
         if(!File.Exists(template))throw new FileNotFoundException($"Esqueleto selecionado ch{b:000}.pac não encontrado. O programa não usará outro automaticamente.",template);
         // Keep numeric values consistent with the native JsonNode reader.
-        req["base"]=(double)b;req["template"]=template;
+        req["base"]=JsonNode.Parse(b.ToString(System.Globalization.CultureInfo.InvariantCulture));req["template"]=template;
         return new(b,template,On(req,"moving_hair"),S(req,"hair_feel"));
     }
     public static void BeforeRun(JsonObject __0,out Settings? __state)
@@ -83,7 +84,7 @@ public static class ExportIntegrity
     public static void BeforePort(JsonObject __0)
     {
         var s=Current.Value;if(s==null)return;
-        __0["base"]=(double)s.Base;__0["template"]=s.Template;__0["moving_hair"]=s.Hair;
+        __0["base"]=JsonNode.Parse(s.Base.ToString(System.Globalization.CultureInfo.InvariantCulture));__0["template"]=s.Template;__0["moving_hair"]=s.Hair;
     }
     public static void BeforeBuild(object __instance,MethodBase __originalMethod,object[] __args)
     {
