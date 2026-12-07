@@ -114,6 +114,25 @@ try
     var savedMotion=draft with{Entrance=catalog.Single(x=>x.Id==140).Id.ToString()};store.Save(scope.Key,savedMotion);
     Assert(store.Load(scope.Key).Entrance=="140"&&store.Load(scope.Key).Song==draft.Song,"chosen entrance persists without changing existing music");
     Assert(EntranceCatalog.Load(Path.Combine(root,"absent")).Count==0,"missing game folder does not invent entrances");
+    byte[] HairDds(bool mask,bool dark=false)
+    {
+        const int size=16;var b=new byte[128+16*16];using var ms=new MemoryStream(b);using var wr=new BinaryWriter(ms);
+        wr.Write("DDS "u8);ms.Position=12;wr.Write(size);wr.Write(size);ms.Position=28;wr.Write(1);
+        ms.Position=84;wr.Write("DXT5"u8);
+        for(int i=0;i<16;i++){int o=128+i*16;b[o]=mask&&i<8?(byte)0:(byte)255;b[o+1]=b[o];ushort rgb=mask?(ushort)0xf81f:dark?(ushort)0x2104:(ushort)0xffff;b[o+8]=b[o+10]=(byte)rgb;b[o+9]=b[o+11]=(byte)(rgb>>8);}
+        return b;
+    }
+    var uvHair=new double[]{0,0,1,0,1,1,0,1,.5,.5,.5,0};
+    var rgbHair=Enumerable.Range(0,6).SelectMany(_=>new byte[]{42,38,34,255}).ToArray();
+    var triHair=new int[]{0,1,2,0,2,3,0,4,5};
+    var hp=new HairImport.Part(uvHair,rgbHair,triHair);
+    var diffuse=HairDds(false);var normal=HairDds(true);
+    var fixedHair=HairImport.Recover(diffuse,normal,[hp]);
+    Assert(fixedHair!=null&&Enumerable.Range(0,16).All(i=>fixedHair.AsSpan(128+i*16,8).SequenceEqual(normal.AsSpan(128+i*16,8)))&&fixedHair[137]<100,"hair tint recovered and exact native alpha restored");
+    Assert(HairImport.Recover(fixedHair!,normal,[hp])==null,"hair fix idempotent");
+    Assert(HairImport.Recover(diffuse,normal,[hp with{RGBA=Enumerable.Repeat((byte)255,24).ToArray()}])==null,"intentional white hair untouched");
+    Assert(HairImport.Recover(HairDds(false,true),normal,[hp])==null,"already colored hair untouched");
+    Assert(HairImport.Recover(diffuse,HairDds(false),[hp])==null,"normal without coverage untouched");
     Console.WriteLine(count+" tests passed.");
 }
 finally{Directory.Delete(root,true);}
