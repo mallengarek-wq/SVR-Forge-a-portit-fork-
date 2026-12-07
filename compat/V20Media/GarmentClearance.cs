@@ -119,19 +119,47 @@ public static class GarmentClearance
                     foreach(int i in g){offsets[i]=MathF.Min(limit,offsets[i]+max);p[i]=original[i]+dir[i]*offsets[i];}
                 }
             }
-            var after=Check();
-            if(after.Count>=before.Count*.9||after.Max>before.Max+margin)continue;
-            // Only accept non-folding adjustments. Reject large area collapse.
-            bool ok=true;
-            foreach(var f in t)
+            // Smooth movement across welded UV seams and adjacent triangles.
+            // Use group-level vectors rather than changing individual corners.
+            var weldGroups=groups.Values.ToArray();var index=new int[p.Length];
+            for(int i=0;i<weldGroups.Length;i++)foreach(int j in weldGroups[i])index[j]=i;
+            var neighbors=Enumerable.Range(0,weldGroups.Length).Select(_=>new HashSet<int>()).ToArray();
+            foreach(var f in t)for(int k=0;k<3;k++){int a=index[f[k]],b=index[f[(k+1)%3]];if(a!=b){neighbors[a].Add(b);neighbors[b].Add(a);}}
+            var raw=weldGroups.Select(g=>dir[g[0]]*offsets[g[0]]).ToArray();
+            var delta=(Vector3[])raw.Clone();
+            for(int pass=0;pass<6;pass++)
+            {
+                var next=(Vector3[])delta.Clone();
+                for(int i=0;i<delta.Length;i++)
+                {
+                    if(neighbors[i].Count==0)continue;
+                    Vector3 mean=neighbors[i].Aggregate(Vector3.Zero,(sum,j)=>sum+delta[j])/neighbors[i].Count;
+                    next[i]=raw[i]*.35f+mean*.65f;
+                }
+                delta=next;
+            }
+            void Place(){for(int i=0;i<p.Length;i++)p[i]=original[i]+delta[index[i]];}
+            bool Bad(int[] f)
             {
                 var n0=Vector3.Cross(original[f[1]]-original[f[0]],original[f[2]]-original[f[0]]);
                 var n1=Vector3.Cross(p[f[1]]-p[f[0]],p[f[2]]-p[f[0]]);
-                if(n0.LengthSquared()>1e-10f&&(n1.LengthSquared()<n0.LengthSquared()*.16f||Vector3.Dot(n0,n1)<0)){ok=false;break;}
+                // Degenerate source triangles carry no rendered area.
+                return n0.LengthSquared()>MathF.Pow(height*.00015f,4)&&(n1.LengthSquared()<n0.LengthSquared()*.09f||Vector3.Dot(n0,n1)<=0);
             }
-            if(!ok){log("Garment clearance rejected fold risk: "+Name(m));continue;}
+            Place();
+            for(int pass=0;pass<24;pass++)
+            {
+                var bad=t.Where(Bad).ToArray();if(bad.Length==0)break;
+                var clamp=bad.SelectMany(f=>f.Select(i=>index[i])).Distinct().ToArray();
+                foreach(int i in clamp)delta[i]*=.5f;
+                Place();
+            }
+            if(t.Any(Bad)){log("Garment clearance rejected fold risk: "+Name(m));continue;}
+            var after=Check();
+            if(after.Count>=before.Count*.95||after.Max>before.Max+margin){log($"Garment clearance no safe improvement {Name(m)}: {before.Count} -> {after.Count}");continue;}
+            for(int i=0;i<p.Length;i++)offsets[i]=delta[index[i]].Length();
             var rows=(JsonArray)m["positions"]!.DeepClone();int nChanged=0;
-            for(int i=0;i<p.Length;i++)if(offsets[i]>1e-6f&&dir[i]!=Vector3.Zero)
+            for(int i=0;i<p.Length;i++)if(offsets[i]>1e-6f)
             {rows[i]=new JsonArray((double)p[i].X,(double)p[i].Y,(double)p[i].Z);nChanged++;}
             m["positions"]=rows;changed+=nChanged;
             log($"Garment clearance {Name(m)}: {nChanged} vertices; penetrating samples {before.Count} -> {after.Count}.");
