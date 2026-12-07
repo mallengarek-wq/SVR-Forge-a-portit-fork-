@@ -157,7 +157,9 @@ public static class Epk8
         {
             var typ = d.AsSpan(p, 4).ToArray();
             if (typ.All(b => b == 0)) break;
-            int cnt = BinaryPrimitives.ReadUInt16LittleEndian(d.AsSpan(p + 4));
+            int words = BinaryPrimitives.ReadUInt16LittleEndian(d.AsSpan(p + 4));
+            if(words%4!=0||p+12+words*4>0x4000)throw new InvalidDataException("Invalid EPK8 table");
+            int cnt = words/4;
             p += 12;
             var ents = new List<NamedEntry>(cnt);
             for (int i = 0; i < cnt; i++)

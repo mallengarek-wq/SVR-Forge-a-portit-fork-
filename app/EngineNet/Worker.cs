@@ -48,7 +48,7 @@ public sealed class Worker
             string cmd = Str(req, "command");
             res = cmd switch
             {
-                "list" => List(req), "inspect" => Inspect(req), "port" => PortCmd(req), "preview" => new JsonObject { ["preview"] = Preview.Render(Str(req, "pac"), Str(req, "out")) },
+                "list" => List(req), "inspect" => Inspect(req), "port" => PortFresh(req), "forge_edit" => ForgeProject.Edit(req,log,cancel), "preview" => new JsonObject { ["preview"] = Preview.Render(Str(req, "pac"), Str(req, "out")) },
                 "source_preview" => new JsonObject { ["preview"] = SourcePreview(req, LoadSource(ref req)) }, "export_svrmod" => ExportSvrmod(Str(req, "mod_dir"), StrOr(req, "out")),
                 "install" => Install(req), "stars" => new JsonObject { ["stars"] = Attires.StarsJson(Str(req, "game")) },
                 "install_attire" => Attires.Install(req, (s, g, _) => CopyTexturePack(s, g, Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Str(req, "mod_dir")))))),
@@ -460,6 +460,41 @@ public sealed class Worker
     }
 
     // ---------------------------------------------------------------- port
+    JsonObject PortFresh(JsonObject req)
+    {
+        var r=req.DeepClone().AsObject();
+        string id=ForgeProject.Id(ForgeProject.S(r,"mod_id"));
+        int b=int.Parse(ForgeProject.S(r,"base"));
+        string template=ForgeProject.Template(Str(r,"game"),b);
+        r["template"]=template;r["out"]=ForgeProject.NewJob(Str(r,"out"));
+        var options=r["project"] as JsonObject??new();
+        r.Remove("project");
+        var output=PortCmd(r);
+        string dir=Str(output,"out");
+        ForgeProject.Validate(dir,b,1);
+        if(options["source_attires"] is JsonArray sourceAttires)
+        {
+            int slot=2;
+            foreach(var n in sourceAttires)
+            {
+                cancel.ThrowIfCancellationRequested();
+                var opt=n!.AsObject();string attire=ForgeProject.S(opt,"attire");
+                if(attire.Length==0||slot>4)throw new InvalidDataException("Traje de origem inválido.");
+                var alt=r.DeepClone().AsObject();alt["out"]=ForgeProject.NewJob(Str(r,"out"));alt["mod_id"]=id+"_a"+slot;alt["attire"]=attire;
+                alt.Remove("leave_out");alt.Remove("use");alt.Remove("entrance");
+                var built=PortCmd(alt);ForgeProject.AddAttire(dir,slot++,Str(built,"out"),ForgeProject.S(opt,"name"),"");
+            }
+        }
+        if(options["source_attires"] is JsonArray sa&&sa.Count>0&&options["attires"] is JsonArray fa&&fa.Count>0)throw new InvalidDataException("Escolha trajes de origem OU arquivos portados.");
+        ForgeProject.Apply(dir,options,log,cancel);
+        int count=1+((options["source_attires"] as JsonArray)?.Count??0)+((options["attires"] as JsonArray)?.Count??0);
+        ForgeProject.Validate(dir,b,count);
+        var exp=ExportSvrmod(dir,Str(r,"out"));
+        foreach(var k in new[]{"svrmod","texture_zip","share_zip"})output[k]=exp[k]?.DeepClone();
+        output["attires"]=count;
+        if(output["report"] is JsonArray report)report.Add($"Forge: base {b}; {count} traje(s) real(is); mídia opcional validada.");
+        return output;
+    }
     JsonObject PortCmd(JsonObject req)
     {
         var sw = Stopwatch.StartNew();
@@ -514,7 +549,7 @@ public sealed class Worker
         {
             string bp = Path.Combine(game, "pac", "ch", $"ch{baseId}.pac");
             if (File.Exists(bp)) tmpl = bp;
-            else log($"ch{baseId}.pac is not in the game's pac/ch folder - the body is posed to Big Show's (ch125)");
+            else throw new FileNotFoundException("Selected skeleton PAC is missing.",bp);
         }
         long pose = req["pose"] is JsonNode pnode && pnode.GetValueKind() == JsonValueKind.Number ? (long)pnode.GetValue<double>() : 0;
         double height = req["height"] is JsonNode hnode && hnode.GetValueKind() == JsonValueKind.Number ? Math.Clamp(hnode.GetValue<double>(), 0.80, 1.25) : 1.0;
@@ -691,14 +726,28 @@ public sealed class Worker
     JsonObject Install(JsonObject req)
     {
         string src = Str(req, "mod_dir"), game = Str(req, "game"), modId = Str(req, "mod_id");
+        ForgeProject.Id(modId);
+        if(!File.Exists(Path.Combine(game,"svr2011.exe")))throw new InvalidDataException("Pasta do jogo inválida.");
+        if(Process.GetProcessesByName("svr2011").Length>0)throw new InvalidOperationException("Feche o jogo antes de instalar.");
+        ForgeProject.Validate(src);
         string dest = Path.Combine(game, "Mods", "Superstars", modId);
+        string stage=dest+".forge_"+Guid.NewGuid().ToString("N");
+        string? backup=null;
+        try
+        {
+        CopyTree(src,stage,n=>n=="texture_pack");
+        string history=Path.Combine(dest,".applied");
+        if(File.Exists(history))File.Copy(history,Path.Combine(stage,".applied"),true);
         if (Directory.Exists(dest) || File.Exists(dest))
         {
-            string bak = Path.Combine(game, "Mods", "_portit_backup", modId + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+            string bak = Path.Combine(game, "Mods", "_portit_backup", modId + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss")+"_"+Guid.NewGuid().ToString("N")[..8]);
             Directory.CreateDirectory(Path.GetDirectoryName(bak)!);
-            Directory.Move(dest, bak);
+            Directory.Move(dest, bak);backup=bak;
         }
-        CopyTree(src, dest, n => n == "texture_pack");
+        Directory.Move(stage,dest);
+        }catch{if(!Directory.Exists(dest)&&backup!=null)Directory.Move(backup,dest);throw;}
+        finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
+        ForgeProject.Invalidate(game,modId);
         var o = new JsonObject { ["installed"] = dest };
         foreach (var (k, v) in CopyTexturePack(src, game, modId)) o[k] = v?.DeepClone();
         return o;
