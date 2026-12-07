@@ -109,9 +109,9 @@ public static class GarmentClearance
                 {
                     var d=Unit(dir[f[0]]*a+dir[f[1]]*b+dir[f[2]]*c);if(d==Vector3.Zero)continue;
                     float hit=Hit(p[f[0]]*a+p[f[1]]*b+p[f[2]]*c,d);if(hit<=margin*.1f)continue;
-                    float delta=MathF.Min(limit,hit+margin);
+                    float shift=MathF.Min(limit,hit+margin);
                     float[] w=[a,b,c];
-                    for(int i=0;i<3;i++)if(w[i]>.15f&&Vector3.Dot(dir[f[i]],d)>.4f)add[f[i]]=MathF.Max(add[f[i]],delta);
+                    for(int i=0;i<3;i++)if(w[i]>.15f&&Vector3.Dot(dir[f[i]],d)>.4f)add[f[i]]=MathF.Max(add[f[i]],shift);
                 }
                 foreach(var g in groups.Values)
                 {
