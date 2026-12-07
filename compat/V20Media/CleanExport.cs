@@ -160,9 +160,11 @@ public static class CleanExport
         var match=rows.Where(p=>p[0].Equals(id,StringComparison.OrdinalIgnoreCase)).ToArray();
         if(match.Length!=1||rows.Count(p=>p[1]==match[0][1])!=1)return 0;
         int key=int.Parse(match[0][1]);
-        var names=new List<string>{$"ch{key:000}.pac.src",$"ssf{key:000}.pac.src"};
-        for(int i=1;i<=4;i++)names.Add($"ch{key:000}_a{i}.pac.src");
-        var found=names.Select(n=>Path.Combine(overlay,n)).Where(File.Exists).ToArray();
+        var names=new List<string>{$"ch{key:000}.pac",$"ssf{key:000}.pac"};
+        for(int i=1;i<=4;i++)names.Add($"ch{key:000}_a{i}.pac");
+        // Move both stale generated PACs AND stamps. A failed rebuild must
+        // not leave an old alternate model available to the loader's mask.
+        var found=names.SelectMany(n=>new[]{n,n+".src"}).Select(n=>Path.Combine(overlay,n)).Where(File.Exists).ToArray();
         if(found.Length==0)return 0;
         string backup=Path.Combine(game,"Mods","_forge_overlay_backup",Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(backup);
