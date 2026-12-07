@@ -35,7 +35,17 @@ public static class ExportIntegrity
     {
         string cmd=S(req,"command");
         if(cmd is not ("port" or "port_project" or "save_existing_superstar"))return null;
-        if(cmd=="save_existing_superstar"&&!On(req,"rebuild_main"))return null;
+        if(cmd=="save_existing_superstar"&&!On(req,"rebuild_main"))
+        {
+            string input=S(req,"input_svrmod");
+            if(File.Exists(input)&&int.TryParse(S(req,"base"),out int asked))
+            {
+                var old=DraftStore.Existing(input);
+                if(old.TryGetValue("base",out var b0)&&int.TryParse(b0,out int prev)&&prev!=asked)
+                    throw new InvalidDataException("Para trocar o esqueleto, selecione o modelo original e marque Refazer 3D do Attire 1. Trocar apenas base= não reconstrói o rig.");
+            }
+            return null;
+        }
         if(!int.TryParse(S(req,"base"),out int b)||b<100||b>321)return null;
         string game=S(req,"game");if(game.Length==0)return null;
         string template=Path.Combine(game,"pac","ch",$"ch{b:000}.pac");
@@ -62,7 +72,7 @@ public static class ExportIntegrity
             int count=VerifyArchive(path,b);
             if(S(__0,"command") is "port" or "port_project")
             {
-                int want=1+(__0["extra_attires"] as JsonArray)?.Count??1;
+                int want=1+((__0["extra_attires"] as JsonArray)?.Count??0);
                 if(count!=want)throw new InvalidDataException($"Exportação contém {count} trajes, mas foram solicitados {want}. Não instale este pacote.");
             }
             __result["forge_attires"]=count;
