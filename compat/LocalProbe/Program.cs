@@ -16,6 +16,19 @@ class Probe
     static void Setup<T>() where T:Application,new()=>AppBuilder.Configure<T>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont().SetupWithoutStarting();
     static void Main(string[] args)
     {
+        if(args[0]=="--garment")
+        {
+            var a=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]));
+            var type=a.GetType("Forge.Media.GarmentClearance",true)!;
+            foreach(var path in args.Skip(2))
+            {
+                var meshes=JsonNode.Parse(File.ReadAllText(path))!.AsArray();
+                var count=type.GetMethod("Apply")!.Invoke(null,[meshes,new Action<string>(Console.WriteLine)]);
+                Console.WriteLine("REAL SOURCE GEOMETRY "+path+": changed="+count);
+                File.WriteAllText(path+".fixed",meshes.ToJsonString());
+            }
+            return;
+        }
         if(args[0]=="--hair")
         {
             string hairFolder=Path.GetFullPath(args[1]),cache=Path.GetFullPath(args[2]);
