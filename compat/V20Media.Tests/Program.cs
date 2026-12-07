@@ -114,6 +114,44 @@ try
     var savedMotion=draft with{Entrance=catalog.Single(x=>x.Id==140).Id.ToString()};store.Save(scope.Key,savedMotion);
     Assert(store.Load(scope.Key).Entrance=="140"&&store.Load(scope.Key).Song==draft.Song,"chosen entrance persists without changing existing music");
     Assert(EntranceCatalog.Load(Path.Combine(root,"absent")).Count==0,"missing game folder does not invent entrances");
+    string nativeGame=Path.Combine(root,"native-game"),pacFolder=Path.Combine(nativeGame,"pac","ch"),nativeOut=Path.Combine(root,"native-out");
+    Directory.CreateDirectory(pacFolder);Directory.CreateDirectory(nativeOut);
+    byte[] Pac(params int[] attires)
+    {
+        byte[] h=new byte[0x4000];"EPK8"u8.CopyTo(h);"EMD "u8.CopyTo(h.AsSpan(0x800));
+        h[0x804]=(byte)(attires.Length*4);h[0x806]=1;
+        for(int i=0;i<attires.Length;i++){System.Text.Encoding.ASCII.GetBytes("000160"+attires[i]+"2").CopyTo(h,0x80c+16*i);h[0x818+16*i]=1;}
+        return h;
+    }
+    File.WriteAllBytes(Path.Combine(pacFolder,"ch160.pac"),Pac(0));
+    var nr=new JsonObject{["command"]="port",["game"]=nativeGame,["out"]=nativeOut,["base"]=160,["height_cm"]=195.0,["weight_kg"]=112.0,["moving_hair"]=true};
+    var originalNative=nr.DeepClone().AsObject();
+    CleanExport.BeforeRun(nr);
+    Assert(nr["out"]!.ToString()!=nativeOut&&nr["template"]!.ToString()==Path.Combine(pacFolder,"ch160.pac"),"fresh native output and exact selected template");
+    Assert(new[]{"base","height_cm","weight_kg","moving_hair"}.All(k=>JsonNode.DeepEquals(nr[k],originalNative[k])),"native user parameters unchanged");
+    var second=originalNative.DeepClone().AsObject();CleanExport.BeforeRun(second);
+    Assert(nr["out"]!.ToString()!=second["out"]!.ToString(),"second conversion cannot reuse first output");
+    var bad=originalNative.DeepClone().AsObject();bad["base"]=145;
+    try{CleanExport.BeforeRun(bad);throw new Exception("missing template should fail");}catch(FileNotFoundException){Assert(true,"missing selected PAC does not silently fall back");}
+    using(var stream=new MemoryStream(Pac(0)))Assert(CleanExport.Mask(stream)==1,"one actual ring attire");
+    using(var stream=new MemoryStream(Pac(0,1,2,3)))Assert(CleanExport.Mask(stream)==15,"four actual ring attires");
+    var testArchive=Path.Combine(root,"native-mask.svrmod");
+    using(var z=ZipFile.Open(testArchive,ZipArchiveMode.Create)){Entry(z,"manifest.txt","type=superstar\nid=test\nbase=160\n");using var f=z.CreateEntry("ch.pac").Open();f.Write(Pac(0));}
+    Assert(CleanExport.Inspect(testArchive)==(160,1),"actual archive mask equals selected single attire");
+    CleanExport.Check(nr,new JsonObject{["ok"]=true,["svrmod"]=testArchive});
+    nr["extra_attires"]=new JsonArray(new JsonObject{["slot"]=2});
+    try{CleanExport.Check(nr,new JsonObject{["ok"]=true,["svrmod"]=testArchive});throw new Exception("expected missing attire");}catch(InvalidDataException){Assert(true,"missing selected attire rejected");}
+    string ss=Path.Combine(nativeGame,"Mods","Superstars"),ov=Path.Combine(nativeGame,"Mods","SuperstarOverlay");
+    Directory.CreateDirectory(ss);Directory.CreateDirectory(ov);Write(Path.Combine(ss,"keys.txt"),"test\t401\nother\t402\n");
+    Write(Path.Combine(ov,"ch401.pac.src"),"old");Write(Path.Combine(ov,"ch402.pac.src"),"other");Write(Path.Combine(ov,"ch401.pac"),"model");
+    Assert(CleanExport.Invalidate(nativeGame,"test")==1&&!File.Exists(Path.Combine(ov,"ch401.pac.src"))&&File.Exists(Path.Combine(ov,"ch402.pac.src"))&&File.Exists(Path.Combine(ov,"ch401.pac")),"only selected character cache stamp moved");
+    var captureScope=new Scope("native-test","test","source-test","");
+    var captureDraft=new Draft(Song:song);
+    MediaHook.Set(captureScope,captureDraft);
+    var requestDictionary=new Dictionary<string,object?>{{"command","port"},{"mod_id","test"},{"id","source-test"},{"base",160}};
+    MediaHook.CapturePort(requestDictionary);
+    Assert(requestDictionary.ContainsKey("forge_draft")&&(int)requestDictionary["base"]! ==160,"media captured without replacing base");
+    MediaHook.Set(null,null);
     Console.WriteLine(count+" tests passed.");
 }
 finally{Directory.Delete(root,true);}
