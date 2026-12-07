@@ -156,6 +156,40 @@ try
     Assert(GarmentClearance.Apply(clean,_=>{})==0,"nonpenetrating top unchanged");
     var alphaTop=Panel("M_Tops",.95,-1.2,7,15,1.5);alphaTop["material"]=new JsonObject{["cutout"]=true};
     Assert(GarmentClearance.Apply(new JsonArray(bodyPanel.DeepClone(),alphaTop),_=>{})==0,"intentional transparent cloth untouched");
+    // An actual request snapshot must follow the conversion, even when the
+    // source reader has rewritten its id to a local extracted folder.
+    var snapReq=new JsonObject{["command"]="save_existing_superstar",["mod_id"]="laredo",["input_svrmod"]=mod,["forge_draft"]=System.Text.Json.JsonSerializer.SerializeToNode(new MediaHook.Job(scope,draft with{Entrance:"336"}))};
+    MediaHook.Set(null,null);
+    Assert(worker.Run(snapReq)["forge_media"]?.ToString()=="ok"&&!snapReq.ContainsKey("forge_draft"),"request snapshot binds media even without global active state");
+    using(var z=ZipFile.OpenRead(saved))Assert(Read(z,"manifest.txt").Contains("entrance=336"),"snapshot settings persist");
+    var game2=Path.Combine(root,"game2");var ch=Path.Combine(game2,"pac","ch");Directory.CreateDirectory(ch);
+    Write(Path.Combine(ch,"ch160.pac"),"template");Write(Path.Combine(ch,"ch145.pac"),"other");
+    var rigReq=new JsonObject{["command"]="port_project",["base"]=160,["game"]=game2,["template"]=Path.Combine(ch,"ch145.pac"),["moving_hair"]=true,["hair_feel"]="natural"};
+    var rig=ExportIntegrity.Prepare(rigReq);
+    Assert(rig?.Base==160&&rig.Hair&&rig.Template.EndsWith("ch160.pac")&&rigReq["template"]!.ToString()==rig.Template,"Batista selection overrides stale Shawn Michaels template and carries hair settings");
+    try{ExportIntegrity.Prepare(new JsonObject{["command"]="port",["base"]=139,["game"]=game2});throw new Exception("missing template accepted");}catch(FileNotFoundException){Assert(true,"missing selected skeleton rejected, no silent fallback");}
+    byte[] PacMask(params int[] slots)
+    {
+        byte[] b=new byte[0x4800];System.Text.Encoding.ASCII.GetBytes("EPK8").CopyTo(b,0);System.Text.Encoding.ASCII.GetBytes("EMD ").CopyTo(b,0x800);
+        b[0x804]=(byte)(slots.Length*4);
+        for(int i=0;i<slots.Length;i++)System.Text.Encoding.ASCII.GetBytes("000160"+slots[i]+"2").CopyTo(b,0x80c+i*16);
+        return b;
+    }
+    using(var one=new MemoryStream(PacMask(0)))Assert(ExportIntegrity.Mask(one)==1,"one genuine attire detected, not inherited stock count");
+    using(var four=new MemoryStream(PacMask(0,1,2,3)))Assert(ExportIntegrity.Mask(four)==15,"four genuine attire entries recognized");
+    var audited=Path.Combine(root,"audited.svrmod");
+    using(var z=ZipFile.Open(audited,ZipArchiveMode.Create)){Entry(z,"manifest.txt","type=superstar\nid=batista-test\nbase=160\n");using var stream=z.CreateEntry("ch.pac").Open();stream.Write(PacMask(0));}
+    Assert(ExportIntegrity.VerifyArchive(audited,160)==1,"one-attire export and base validated");
+    try{ExportIntegrity.VerifyArchive(audited,145);throw new Exception("wrong base accepted");}catch(InvalidDataException){Assert(true,"mismatched skeleton manifest rejected");}
+    var installed=Path.Combine(game2,"Mods","Superstars","laredo");var previous=Path.Combine(game2,"Mods","_portit_backup","laredo_20261207_100000");
+    Directory.CreateDirectory(installed);Directory.CreateDirectory(previous);
+    Write(Path.Combine(installed,"manifest.txt"),"type=superstar\nid=laredo\n");Write(Path.Combine(previous,"manifest.txt"),"type=superstar\nid=laredo\n");
+    Write(Path.Combine(installed,".applied"),"song=Current Theme\nmovie=800\n");Write(Path.Combine(previous,".applied"),"song=Old Theme\nmovie=799\n");
+    var history=ExportIntegrity.History(game2,"laredo");
+    Assert(history.Length==4&&history.Contains("song=Old Theme")&&history.Contains("movie=800"),"recover old media assignments from same-mod backups");
+    Write(Path.Combine(installed,".applied"),"music=11\n");
+    ExportIntegrity.AfterInstall(new JsonObject{["installed"]=installed},history);
+    Assert(File.ReadAllLines(Path.Combine(installed,".applied")).Length==5,"native reinstall retains prior media history and current entries");
     Console.WriteLine(count+" tests passed.");
 }
 finally{Directory.Delete(root,true);}
