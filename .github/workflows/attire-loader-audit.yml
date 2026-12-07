@@ -29,3 +29,50 @@ jobs:
           path: |
             attire-audit.txt
             patch-verification.txt
+
+  installer-roundtrip:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract official executable in isolated test directory
+        shell: powershell
+        run: |
+          curl.exe --fail --location --retry 2 https://github.com/KaikoClanworth1/wwe-svr2011-pc/releases/download/v2.2.6/SvR2011-PC-v2.2.6.zip -o release.zip
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          New-Item -ItemType Directory -Path testgame | Out-Null
+          $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path release.zip).Path)
+          try {
+            $entry = @($zip.Entries | Where-Object { $_.Name -eq 'svr2011.exe' })
+            if ($entry.Count -ne 1) { throw 'unexpected executable count' }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry[0], (Join-Path (Resolve-Path testgame).Path 'svr2011.exe'))
+          } finally { $zip.Dispose() }
+      - name: Apply, verify idempotence, restore, refuse unknown executable
+        shell: powershell
+        run: |
+          $game = (Resolve-Path testgame).Path
+          New-Item -ItemType Directory -Path (Join-Path $game 'Saves') | Out-Null
+          Set-Content -LiteralPath (Join-Path $game 'Saves\untouched.bin') -Value 'sentinel'
+          $sentinel = (Get-FileHash (Join-Path $game 'Saves\untouched.bin')).Hash
+          $exe = Join-Path $game 'svr2011.exe'
+          $script = (Resolve-Path compat/LoaderAudit/Patch-Attires.ps1).Path
+          $original = (Get-FileHash $exe).Hash
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -GamePath $game -NonInteractive
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $exe).Hash -ne '3f8610005b1468b46285a37f114325c157a50605143778cf70495dc9aa4f5d3a') { throw 'apply failed' }
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -GamePath $game -NonInteractive
+          if ($LASTEXITCODE -ne 0) { throw 'idempotence failed' }
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -GamePath $game -Restore -NonInteractive
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $exe).Hash -ne $original) { throw 'restore failed' }
+          if ((Get-FileHash (Join-Path $game 'Saves\untouched.bin')).Hash -ne $sentinel) { throw 'save changed' }
+          Set-Content $exe 'unknown binary'
+          $unknown = (Get-FileHash $exe).Hash
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -GamePath $game -NonInteractive
+          if ($LASTEXITCODE -eq 0 -or (Get-FileHash $exe).Hash -ne $unknown) { throw 'unknown binary was not safely refused' }
+          Write-Output 'PASS: Windows PowerShell apply, identical second apply, exact restoration, unknown executable refused, save untouched.'
+          Set-Content installer-verification.txt 'PASS: Windows PowerShell apply, identical second apply, exact restoration, unknown executable refused, save untouched.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-attire-patcher
+          path: |
+            compat/LoaderAudit/Patch-Attires.ps1
+            installer-verification.txt
