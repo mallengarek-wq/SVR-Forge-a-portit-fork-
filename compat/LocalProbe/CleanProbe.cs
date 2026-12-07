@@ -50,7 +50,7 @@ public static class CleanProbe
         {
             string source=Path.GetFullPath(a[2]),output=Path.GetFullPath(a[3]),game=Path.GetFullPath(a[4]);
             string id="forge-clean-native";
-            var req=new JsonObject{["command"]="port",["source"]="2k26",["id"]="pac:"+source,["path"]=Path.GetDirectoryName(source),["game"]=game,["out"]=output,["base"]=160,["height_cm"]=195.0,["weight_kg"]=112.0,["moving_hair"]=true,["hair_feel"]="natural",["budget"]=190,["hd_size"]=2048,["mod_id"]=id,["mod_name"]="Forge native test",["face"]=false,["female"]=false,["entrance_mode"]="none"};
+            var req=new JsonObject{["command"]="port",["source"]="2k26",["id"]="pac:"+source,["path"]=Path.GetDirectoryName(source),["game"]=game,["out"]=output,["base"]=a.Length>7?int.Parse(a[7]):160,["height_cm"]=195.0,["weight_kg"]=112.0,["moving_hair"]=true,["hair_feel"]="natural",["budget"]=190,["hd_size"]=2048,["mod_id"]=id,["mod_name"]="Forge native test",["face"]=false,["female"]=false,["entrance_mode"]="none"};
             if(a.Length>6)Set(id,"pac:"+source,"",a[5],a[6]);
             var res=Call(req);
             Console.WriteLine("Native new conversion verified: "+guard.GetMethod("Inspect")!.Invoke(null,[res["svrmod"]!.ToString()]));
