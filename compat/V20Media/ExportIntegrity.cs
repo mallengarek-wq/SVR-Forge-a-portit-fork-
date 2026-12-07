@@ -19,7 +19,7 @@ public static class ExportIntegrity
         var worker=engine.GetType("PortIT.Engine.Worker",true)!;
         var run=worker.GetMethod("Run",BindingFlags.Instance|BindingFlags.Public,null,[typeof(JsonObject)],null)!;
         var h=new Harmony("svrforge.v31.integrity");
-        h.Patch(run,prefix:new HarmonyMethod(typeof(ExportIntegrity),nameof(BeforeRun)){priority=Priority.First},finalizer:new HarmonyMethod(typeof(ExportIntegrity),nameof(AfterRun)));
+        h.Patch(run,prefix:new HarmonyMethod(typeof(ExportIntegrity),nameof(BeforeRun)){priority=Priority.First},postfix:new HarmonyMethod(typeof(ExportIntegrity),nameof(AuditExport)){priority=Priority.Last},finalizer:new HarmonyMethod(typeof(ExportIntegrity),nameof(AfterRun)));
         var direct=worker.GetMethod("Port",BindingFlags.Instance|BindingFlags.NonPublic,null,[typeof(JsonObject)],null);
         if(direct!=null)h.Patch(direct,prefix:new HarmonyMethod(typeof(ExportIntegrity),nameof(BeforePort)));
         var p=engine.GetType("PortIT.Engine.Port.Port2k",true)!;
@@ -52,6 +52,24 @@ public static class ExportIntegrity
     }
     public static Exception? AfterRun(Exception? __exception,Settings? __state)
     {Current.Value=__state;return __exception;}
+    public static void AuditExport(JsonObject __0,JsonObject __result)
+    {
+        if(__result["ok"]?.GetValue<bool>()!=true||S(__0,"command") is not ("port" or "port_project" or "save_existing_superstar"))return;
+        string path=S(__result,"svrmod");if(!File.Exists(path))return;
+        try
+        {
+            int? b=int.TryParse(S(__0,"base"),out int n)?n:null;
+            int count=VerifyArchive(path,b);
+            if(S(__0,"command") is "port" or "port_project")
+            {
+                int want=1+(__0["extra_attires"] as JsonArray)?.Count??1;
+                if(count!=want)throw new InvalidDataException($"Exportação contém {count} trajes, mas foram solicitados {want}. Não instale este pacote.");
+            }
+            __result["forge_attires"]=count;
+            if(__result["report"] is JsonArray a)a.Add($"SvR Forge: {count} traje(s) real(is); base={b?.ToString()??"original"}.");
+        }
+        catch(Exception ex){StartupHook.Log("Export verification: "+ex);__result["ok"]=false;__result["error"]=ex.Message;}
+    }
     public static void BeforePort(JsonObject __0)
     {
         var s=Current.Value;if(s==null)return;
