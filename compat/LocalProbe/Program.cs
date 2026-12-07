@@ -18,11 +18,11 @@ class Probe
     {
         if(args[0]=="--hair")
         {
-            string folder=Path.GetFullPath(args[1]),cache=Path.GetFullPath(args[2]);
-            AssemblyLoadContext.Default.Resolving+=(ctx,n)=>{string f=Path.Combine(folder,n.Name+".dll");return File.Exists(f)?ctx.LoadFromAssemblyPath(f):null;};
-            var engine=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(folder,"PortIT.Engine.dll"));
-            var module=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(folder,"Forge.Media.dll"));
-            var hair=module.GetType("Forge.Media.HairImport",true)!;
+            string hairFolder=Path.GetFullPath(args[1]),cache=Path.GetFullPath(args[2]);
+            AssemblyLoadContext.Default.Resolving+=(ctx,n)=>{string f=Path.Combine(hairFolder,n.Name+".dll");return File.Exists(f)?ctx.LoadFromAssemblyPath(f):null;};
+            var engine=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(hairFolder,"PortIT.Engine.dll"));
+            var hairModule=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(hairFolder,"Forge.Media.dll"));
+            var hair=hairModule.GetType("Forge.Media.HairImport",true)!;
             var yukes=engine.GetType("PortIT.Engine.Readers.YukesPack",true)!;
             hair.GetMethod("Install")!.Invoke(null,[engine]);
             foreach(string file in args.Skip(3))
