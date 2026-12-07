@@ -1,0 +1,23 @@
+name: Inspect official single-attire loader
+on:
+  push:
+    branches: [v28-clean-native-export]
+    paths: ['.github/workflows/attire-loader-audit.yml','compat/LoaderAudit/**']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download original public PC port
+        run: |
+          curl --fail --location --retry 2 https://github.com/KaikoClanworth1/wwe-svr2011-pc/releases/download/v2.2.6/SvR2011-PC-v2.2.6.zip -o release.zip
+          unzip -l release.zip | grep -i svr2011.exe
+          unzip -j release.zip '*svr2011.exe' -d original
+      - run: python -m pip install pefile capstone
+      - run: python compat/LoaderAudit/inspect.py original/svr2011.exe > attire-audit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-attire-audit
+          path: attire-audit.txt
