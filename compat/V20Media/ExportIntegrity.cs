@@ -20,6 +20,8 @@ public static class ExportIntegrity
         var run=worker.GetMethod("Run",BindingFlags.Instance|BindingFlags.Public,null,[typeof(JsonObject)],null)!;
         var h=new Harmony("svrforge.v31.integrity");
         h.Patch(run,prefix:new HarmonyMethod(typeof(ExportIntegrity),nameof(BeforeRun)){priority=Priority.First},finalizer:new HarmonyMethod(typeof(ExportIntegrity),nameof(AfterRun)));
+        var direct=worker.GetMethod("Port",BindingFlags.Instance|BindingFlags.NonPublic,null,[typeof(JsonObject)],null);
+        if(direct!=null)h.Patch(direct,prefix:new HarmonyMethod(typeof(ExportIntegrity),nameof(BeforePort)));
         var p=engine.GetType("PortIT.Engine.Port.Port2k",true)!;
         foreach(var m in p.GetMethods(BindingFlags.Instance|BindingFlags.Public).Where(m=>m.Name=="Build"&&m.GetParameters().Any(p=>p.Name=="template")))
             h.Patch(m,prefix:new HarmonyMethod(typeof(ExportIntegrity),nameof(BeforeBuild)));
@@ -50,6 +52,11 @@ public static class ExportIntegrity
     }
     public static Exception? AfterRun(Exception? __exception,Settings? __state)
     {Current.Value=__state;return __exception;}
+    public static void BeforePort(JsonObject __0)
+    {
+        var s=Current.Value;if(s==null)return;
+        __0["base"]=(double)s.Base;__0["template"]=s.Template;__0["moving_hair"]=s.Hair;
+    }
     public static void BeforeBuild(object __instance,MethodBase __originalMethod,object[] __args)
     {
         var s=Current.Value;if(s==null)return;
