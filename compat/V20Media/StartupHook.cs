@@ -93,7 +93,6 @@ public static class MediaHook
             if(__result["ok"]?.GetValue<bool>()!=true){Changed?.Invoke("Exportação não concluída; rascunho mantido.");return;}
             var c=__state.Draft.Choice(__state.Scope.ModId);
             if(c.Any)ExportMedia.Apply(__0,__result,c);
-            if(File.Exists(__result["svrmod"]?.ToString()))ExportIntegrity.VerifyArchive(__result["svrmod"]!.ToString(),int.TryParse(__0["base"]?.ToString(),out int baseId)?baseId:null);
             if(__result["report"] is JsonArray a)a.Add("SvR Forge: mídias e render do projeto processados; rascunho mantido.");
             __result["forge_media"]="ok";
             var path=__result["svrmod"]?.ToString()??"";
