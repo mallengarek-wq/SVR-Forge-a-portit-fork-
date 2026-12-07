@@ -64,7 +64,14 @@ public static class ExportMedia
         foreach(var (key,source) in new[]{("song",c.Song),("movie",c.Movie),("voice",c.Voice),("moves",c.Moves)})
         {
             if(source.Length==0)continue;
-            a.Add(new(key,source,"forge_"+key+"_"+Hash(source)[..16]+Path.GetExtension(source).ToLowerInvariant()));
+            if(key=="movie"&&source.EndsWith(".mp4",StringComparison.OrdinalIgnoreCase))
+            {
+                var (mp4,bik)=VideoNative.PreparePair(source);
+                string name="forge_movie_"+Hash(mp4)[..16];
+                a.Add(new(key,mp4,name+".mp4"));
+                a.Add(new("",bik,name+".bik"));
+            }
+            else a.Add(new(key,source,"forge_"+key+"_"+Hash(source)[..16]+Path.GetExtension(source).ToLowerInvariant()));
         }
         return a;
     }
@@ -86,7 +93,7 @@ public static class ExportMedia
         if(!before.TryGetValue("type",out var type)||!type.Equals("superstar",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Manifesto não é de superstar.");
         if(!before.TryGetValue("id",out var id)||!id.Equals(c.ModId,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("ID do manifesto diferente do projeto armado: "+id);
         var set=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-        foreach(var a in assets)set[a.Key]=a.Name;
+        foreach(var a in assets)if(a.Key.Length>0)set[a.Key]=a.Name;
         foreach(var (k,v) in new[]{("entrance",c.Entrance),("music",c.Music),("titantron",c.Titantron),("announcer",c.Announcer),("call",c.Call)})if(v.Length>0)set[k]=v;
         var remove=new HashSet<string>(set.Keys,StringComparer.OrdinalIgnoreCase);
         void Exclusive(string a,string b){if(set.ContainsKey(a))remove.Add(b);if(set.ContainsKey(b))remove.Add(a);}
@@ -172,7 +179,7 @@ public static class ExportMedia
     public static void Apply(JsonObject request,JsonObject result,Choice c)
     {
         c.Validate();if(!c.Any||!IsTarget(request,c))return;
-        if(c.Movie.Length>0){c=c with{Movie=VideoNative.Prepare(c.Movie)};c.Validate();}
+        if(c.Movie.EndsWith(".bik",StringComparison.OrdinalIgnoreCase)&&!VideoNative.Valid(c.Movie))throw new InvalidDataException("Bink inválido.");
         string mod=Path.GetFullPath(Str(result,"svrmod"));
         if(!mod.EndsWith(".svrmod",StringComparison.OrdinalIgnoreCase)||!File.Exists(mod))throw new InvalidDataException("Exportador não devolveu SVRMOD válido.");
         var input=Str(request,"input_svrmod");

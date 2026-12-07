@@ -58,7 +58,22 @@ class Probe
         if(all.Any(x=>!ReferenceEquals(x.Value,Field(w,x.Key))))throw new Exception("Native control replaced.");
         var text=w.GetLogicalDescendants().OfType<TextBlock>().Select(x=>x.Text).ToList();
         foreach(string label in new[]{"MÍDIAS E RENDER","Música de entrada","Vídeo de entrada","Foto de render"})if(!text.Contains(label))throw new Exception("Missing visible label "+label);
-        Console.WriteLine("PASS actual compiled V20.6 window, all "+all.Count+" original controls retained, all three media labels present.");
+        Console.WriteLine("PASS actual shipped window, all "+all.Count+" original controls retained, all three media labels present.");
+        var native=(ComboBox)Field(w,"StyleBox")!;
+        var picker=w.GetLogicalDescendants().OfType<ComboBox>().Single(x=>x.Name=="ForgeSkeletonPicker");
+        var options=native.ItemsSource!.Cast<object>().ToArray();
+        if(options.Length<2)throw new Exception("No skeleton choices.");
+        picker.SelectedItem=options[1];Dispatcher.UIThread.RunJobs();
+        if(!ReferenceEquals(native.SelectedItem,options[1]))throw new Exception("Skeleton not forwarded.");
+        native.SelectedItem=options[0];Dispatcher.UIThread.RunJobs();
+        Console.WriteLine("PASS actual compiled UI: skeleton selector is linked to native selection.");
+        if(args.Length==1){
+            var request=new Dictionary<string,object?>{["command"]="port",["base"]=999};
+            module.GetType("MediaHook",true)!.GetMethod("CaptureNativePort")!.Invoke(null,[w,request]);
+            int selected=(int)native.SelectedItem!.GetType().GetProperty("Base")!.GetValue(native.SelectedItem)!;
+            if((int)request["base"]! != selected)throw new Exception("Native selected base not transferred.");
+            Console.WriteLine("PASS actual compiled UI: explicit selected skeleton passed to conversion.");
+        }
         foreach(var c in w.GetLogicalDescendants().OfType<TextBlock>().Where(x=>new[]{"MÍDIAS E RENDER","Música de entrada","Vídeo de entrada","Foto de render"}.Contains(x.Text)))Console.WriteLine(c.Text+" bounds="+c.Bounds+" visible="+c.IsEffectivelyVisible);
         if(args.Length>1)
         {

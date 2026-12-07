@@ -33,7 +33,7 @@ public static class StartupHook
         var uiHarmony=new Harmony("svrforge.v23.ui");
         uiHarmony.Patch(run,prefix:new HarmonyMethod(typeof(MediaHook),nameof(MediaHook.SyncRequest)));
         var window=Assembly.Load("PortIT").GetType("PortIT.MainWindow",true)!;
-        uiHarmony.Patch(window.GetMethod("PortRequest",BindingFlags.Instance|BindingFlags.NonPublic)!,postfix:new HarmonyMethod(typeof(MediaHook),nameof(MediaHook.CapturePort)));
+        uiHarmony.Patch(window.GetMethod("PortRequest",BindingFlags.Instance|BindingFlags.NonPublic)!,postfix:new HarmonyMethod(typeof(MediaHook),nameof(MediaHook.CaptureNativePort)));
         Control.LoadedEvent.AddClassHandler<Control>((control,e)=>{
             var w=control as Window??TopLevel.GetTopLevel(control) as Window;
             if(w==null||w.GetType().FullName!="PortIT.MainWindow"||Seen.TryGetValue(w,out _))return;
@@ -60,6 +60,17 @@ public static class MediaHook
     {
         if(!__1.TryGetValue("command",out var command)||command?.ToString() is not ("port" or "port_project" or "save_existing_superstar"))return;
         CapturePort(__1);
+    }
+    public static void CaptureNativePort(object __instance,Dictionary<string,object?> __result)
+    {
+        const BindingFlags f=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+        var native=__instance.GetType().GetField("StyleBox",f)?.GetValue(__instance)??__instance.GetType().GetProperty("StyleBox",f)?.GetValue(__instance);
+        if(native is not ComboBox box||box.SelectedItem==null)throw new InvalidOperationException("Selecione um esqueleto/base válido.");
+        var style=box.SelectedItem;
+        if(style.GetType().GetProperty("Base",f)?.GetValue(style) is not int b||b<100||b>321)
+            throw new InvalidOperationException("Base nativa inválida.");
+        __result["base"]=b;
+        CapturePort(__result);
     }
     public static void CapturePort(Dictionary<string,object?> __result)
     {
@@ -94,7 +105,6 @@ public static class MediaHook
             else if(active!=null&&active.Scope.Matches(__0))job=active;
             if(running||job==null)return;
             var c=job.Draft.Choice(job.Scope.ModId);
-            if(!c.Any&&!job.Draft.HasRender)return;
             c.Validate();DraftRequest.AddRenders(__0,job.Draft);
             running=true;__state=job;
         }

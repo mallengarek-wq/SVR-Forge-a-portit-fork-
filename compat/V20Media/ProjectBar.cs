@@ -20,7 +20,8 @@ public sealed partial class ProjectBar
     Button full=null!,small=null!,install=null!;
     readonly Dictionary<string,(string Archive,string Hd)> exported=new(StringComparer.OrdinalIgnoreCase);
     DispatcherTimer? timer;
-    bool loading;
+    bool loading, syncingSkeleton;
+    ComboBox skeleton=null!;
     static readonly string[] Audio=["*.mp3","*.wav","*.m4a","*.aac","*.flac","*.wma","*.ogg"];
     static readonly string[] Images=["*.png","*.jpg","*.jpeg","*.webp","*.bmp"];
     const BindingFlags F=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
@@ -44,10 +45,16 @@ public sealed partial class ProjectBar
         try
         {
             var panel=new StackPanel{Spacing=3};
-            var h=new Grid{ColumnDefinitions=new ColumnDefinitions("Auto,*,Auto")};
+            var h=new Grid{ColumnDefinitions=new ColumnDefinitions("Auto,*,Auto,Auto")};
             h.Children.Add(Text("MÍDIAS E RENDER",13,true));
             context=Text("Selecione um personagem ou abra um SVRMOD",11);context.Margin=new Thickness(14,0,4,0);Grid.SetColumn(context,1);h.Children.Add(context);
-            var more=MakeButton("Mais opções",Advanced);Grid.SetColumn(more,2);h.Children.Add(more);panel.Children.Add(h);
+            var native=Field<ComboBox>("StyleBox");
+            skeleton=new ComboBox{Name="ForgeSkeletonPicker",MinWidth=180,MaxWidth=290,MaxDropDownHeight=420,ItemsSource=native.ItemsSource,SelectedItem=native.SelectedItem,Margin=new Thickness(4,0,4,0)};
+            ToolTip.SetTip(skeleton,"Esqueleto/base nativo do PortIT. Vale para a conversão do personagem principal.");
+            skeleton.SelectionChanged+=(_,_)=>{if(!syncingSkeleton&&skeleton.SelectedItem!=null)native.SelectedItem=skeleton.SelectedItem;};
+            var rig=new StackPanel{Orientation=Orientation.Vertical,Children={Text("Esqueleto / base",11,true),skeleton}};
+            Grid.SetColumn(rig,2);h.Children.Add(rig);
+            var more=MakeButton("Mais opções",Advanced);Grid.SetColumn(more,3);h.Children.Add(more);panel.Children.Add(h);
             var row=new Grid{ColumnDefinitions=new ColumnDefinitions("*,8,*,8,*")};
             Control Group(string label,out TextBlock value,Func<Task> choose,Func<Task> clear)
             {
@@ -136,6 +143,14 @@ public sealed partial class ProjectBar
         else scope=next;
         if(scope!=null)MediaHook.Set(scope,draft);else MediaHook.Set(null,null);
         bool enabled=scope!=null&&!Field<Control>("Busy").IsVisible&&!loading;
+        var native=Field<ComboBox>("StyleBox");
+        syncingSkeleton=true;
+        try{
+            if(!ReferenceEquals(skeleton.ItemsSource,native.ItemsSource))skeleton.ItemsSource=native.ItemsSource;
+            if(!ReferenceEquals(skeleton.SelectedItem,native.SelectedItem))skeleton.SelectedItem=native.SelectedItem;
+            skeleton.IsEnabled=!loading&&!Field<Control>("Busy").IsVisible;
+            skeleton.IsVisible=scope?.Input.Length is not >0;
+        }finally{syncingSkeleton=false;}
         foreach(var b in controls)if(b.IsEnabled!=enabled)b.IsEnabled=enabled;
         full.IsVisible=small.IsVisible=scope?.Input.Length>0;
         install.IsEnabled=enabled&&scope!=null&&exported.TryGetValue(scope.Key,out var last)&&File.Exists(last.Archive);

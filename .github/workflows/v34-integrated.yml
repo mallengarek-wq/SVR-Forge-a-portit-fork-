@@ -1,0 +1,59 @@
+name: V34 integrated Windows package
+on:
+  push:
+    branches: [v34-integrated-validation]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compile and run regression tests
+        shell: pwsh
+        run: |
+          dotnet build compat/V20Media/Forge.Media.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'build' }
+          dotnet run --project compat/V20Media.Tests/V20Media.Tests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'tests' }
+          dotnet build compat/LocalProbe/LocalProbe.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'probe build' }
+      - name: Obtain and verify actual public V28 binaries
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 47710489720 -n SvR-Forge-V28-Windows-x64 -D original
+          if ($LASTEXITCODE -ne 0) { throw 'download' }
+          $zip = 'original/SvR-Forge-V28-Windows-x64.zip'
+          if ((Get-FileHash $zip).Hash.ToLowerInvariant() -ne '1cf55bb59f3e2ff322a2020b7c8417397845d5bf6318acad80166680bd52a791') { throw 'original hash mismatch' }
+          Expand-Archive $zip -DestinationPath integrated
+          $p = 'integrated/SvR-Forge-V28/Programa'
+          Copy-Item 'compat/V20Media/bin/Release/net10.0/Forge.Media.dll' "$p/Forge.Media.dll" -Force
+          if ((Get-FileHash "$p/PortIT.Engine.dll").Hash.ToLowerInvariant() -ne 'c8ed80ddd544742554d9ac262780df35c04c0dbfcde4e1a34c0f364be8211ea5') { throw 'engine changed' }
+      - name: Run actual shipped UI and reflection hooks
+        shell: pwsh
+        run: |
+          $p = (Resolve-Path 'integrated/SvR-Forge-V28/Programa').Path
+          dotnet run --project compat/LocalProbe/LocalProbe.csproj -c Release --no-build -- "$p"
+          if ($LASTEXITCODE -ne 0) { throw 'actual UI smoke test failed' }
+      - name: Assemble complete Windows portable package
+        shell: pwsh
+        run: |
+          Rename-Item 'integrated/SvR-Forge-V28' 'SvR-Forge-V34'
+          $r = 'integrated/SvR-Forge-V34'
+          'V34 integrated build. Original V28 runtime with new compiled compatibility module; no game executable is changed. Real game validation is separate.' | Set-Content "$r/BUILD-V34.txt"
+          Compress-Archive -Path $r -DestinationPath 'SvR-Forge-V34-Windows-x64.zip'
+          (Get-FileHash 'SvR-Forge-V34-Windows-x64.zip').Hash.ToLowerInvariant() | Set-Content SHA256-V34.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SvR-Forge-V34-Windows-x64
+          path: |
+            SvR-Forge-V34-Windows-x64.zip
+            SHA256-V34.txt
+          if-no-files-found: error

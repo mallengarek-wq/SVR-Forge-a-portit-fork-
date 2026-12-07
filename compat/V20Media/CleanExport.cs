@@ -30,6 +30,16 @@ public static class CleanExport
         string output=S(__0,"out");
         if(string.IsNullOrWhiteSpace(output))throw new InvalidDataException("Selecione uma pasta de saida.");
         RequireTemplate(__0);
+        if(__0["extra_attires"] is JsonArray slots)
+        {
+            int expect=2;
+            foreach(var x in slots.OrderBy(x=>x is JsonObject o&&int.TryParse(S(o,"slot"),out int i)?i:99))
+            {
+                if(x is not JsonObject s||!int.TryParse(S(s,"slot"),out int n)||n!=expect||n>4)
+                    throw new InvalidDataException("Os trajes adicionais precisam ser consecutivos, de 2 até 4.");
+                expect++;
+            }
+        }
         string path=Path.Combine(Path.GetFullPath(output),"Forge_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+"_"+Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(path);
         __0["out"]=path;
@@ -108,6 +118,11 @@ public static class CleanExport
         foreach(var k in new[]{"song","movie"})
             if(f.TryGetValue(k,out string? v)&&v.Length>0&&(z.GetEntry(v)==null||z.GetEntry(v)!.Length==0))
                 throw new InvalidDataException("Midia ausente: "+k);
+        if(f.TryGetValue("movie",out var movie)&&movie.EndsWith(".mp4",StringComparison.OrdinalIgnoreCase))
+        {
+            var bik=z.GetEntry(Path.ChangeExtension(movie,".bik"));
+            if(bik==null||bik.Length==0)throw new InvalidDataException("MP4 sem Bink de reserva.");
+        }
         return(b,mask);
     }
     public static void Check(JsonObject req,JsonObject res)
