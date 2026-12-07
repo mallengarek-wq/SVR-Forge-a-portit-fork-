@@ -16,6 +16,7 @@ class Probe
     static void Setup<T>() where T:Application,new()=>AppBuilder.Configure<T>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont().SetupWithoutStarting();
     static void Main(string[] args)
     {
+        if(args[0]=="--audit"){AuditProbe.Run(args.Skip(1).ToArray());return;}
         if(args[0]=="--hair")
         {
             string hairFolder=Path.GetFullPath(args[1]),cache=Path.GetFullPath(args[2]);
