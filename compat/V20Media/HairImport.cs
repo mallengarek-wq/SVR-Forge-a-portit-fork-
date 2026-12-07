@@ -115,7 +115,7 @@ public static class HairImport
                 int rgb=0;for(int k=0;k<3;k++)rgb|=((part.RGBA[4*a+k]+part.RGBA[4*b+k]+part.RGBA[4*c+k]+1)/3)<<(16-8*k);
                 int minx=Math.Min(px[a],Math.Min(px[b],px[c])),maxx=Math.Max(px[a],Math.Max(px[b],px[c]));
                 int miny=Math.Min(py[a],Math.Min(py[b],py[c])),maxy=Math.Max(py[a],Math.Max(py[b],py[c]));
-                if((maxx-minx+1)*(maxy-miny+1)>N*N/2)continue;
+                if(Cross(px[a],py[a],px[b],py[b],px[c],py[c])==0)continue;
                 for(int y=miny;y<=maxy;y++)for(int x=minx;x<=maxx;x++)
                 {
                     int ab=Cross(px[a],py[a],px[b],py[b],x,y),bc=Cross(px[b],py[b],px[c],py[c],x,y),ca=Cross(px[c],py[c],px[a],py[a],x,y);
