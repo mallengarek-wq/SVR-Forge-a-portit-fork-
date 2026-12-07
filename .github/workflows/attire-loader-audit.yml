@@ -16,7 +16,9 @@ jobs:
           unzip -l release.zip | grep -i svr2011.exe
           unzip -j release.zip '*svr2011.exe' -d original
       - run: python -m pip install pefile capstone
-      - run: python compat/LoaderAudit/inspect.py original/svr2011.exe > attire-audit.txt
+      - run: |
+          cp compat/LoaderAudit/inspect.py /tmp/forge_loader_audit.py
+          python /tmp/forge_loader_audit.py original/svr2011.exe > attire-audit.txt
       - uses: actions/upload-artifact@v4
         with:
           name: official-attire-audit
