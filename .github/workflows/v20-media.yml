@@ -1,7 +1,7 @@
-name: V28 entrance selector
+name: V29 legacy PAC hair recovery
 on:
   push:
-    branches: [v28-entrance-list]
+    branches: [v29-hair-import]
     paths: ['compat/V20Media/**','compat/V20Media.Tests/**','.github/workflows/v20-media.yml']
   workflow_dispatch:
 permissions:
@@ -18,6 +18,6 @@ jobs:
       - run: dotnet run --project compat/V20Media.Tests/V20Media.Tests.csproj -c Release
       - uses: actions/upload-artifact@v4
         with:
-          name: V28-entrance-list-compiled
+          name: V29-hair-import-compiled
           path: compat/V20Media/bin/Release/net10.0/Forge.Media.dll
           if-no-files-found: error
