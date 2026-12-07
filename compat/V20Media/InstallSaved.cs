@@ -99,7 +99,7 @@ public static class InstallSaved
             foreach(var f in Directory.EnumerateFiles(stage,"*",SearchOption.AllDirectories))
             {
                 string relative=Path.GetRelativePath(stage,f);
-                if(relative.StartsWith("texture_pack"+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))continue;
+                if(relative.StartsWith("texture_pack"+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||relative==".applied")continue;
                 string installed=Path.Combine(dest,relative);
                 if(!File.Exists(installed)||Hash(f)!=Hash(installed))throw new InvalidDataException("Instalação divergente: "+relative);
             }
