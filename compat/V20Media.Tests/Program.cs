@@ -133,6 +133,29 @@ try
     Assert(HairImport.Recover(diffuse,normal,[hp with{RGBA=Enumerable.Repeat((byte)255,24).ToArray()}])==null,"intentional white hair untouched");
     Assert(HairImport.Recover(HairDds(false,true),normal,[hp])==null,"already colored hair untouched");
     Assert(HairImport.Recover(diffuse,HairDds(false),[hp])==null,"normal without coverage untouched");
+    JsonObject Panel(string name,double zFront,double zBack,double yLo,double yHi,double x)
+    {
+        var pos=new JsonArray();var norm=new JsonArray();
+        foreach(double z in new[]{zFront,zBack})
+        {
+            foreach(var (a,b) in new[]{(-x,yLo),(x,yLo),(x,yHi),(-x,yHi)})
+            {
+                pos.Add(new JsonArray(a,b,z));norm.Add(new JsonArray(0.0,0.0,z>0?1.0:-1.0));
+            }
+        }
+        return new JsonObject{["name"]=name,["positions"]=pos,["normals"]=norm,["triangles"]=new JsonArray(new JsonArray(0,1,2),new JsonArray(0,2,3),new JsonArray(4,6,5),new JsonArray(4,7,6)),["uvs"]=new JsonArray(),["weights"]=new JsonArray(),["kind"]="gear"};
+    }
+    var bodyPanel=Panel("M_Body",1,-1,0,18,2);
+    var topPanel=Panel("M_Tops",.95,-1.2,7,15,1.5);
+    var skinSnapshot=bodyPanel.DeepClone();var shirtSnapshot=(JsonObject)topPanel.DeepClone();
+    var layered=new JsonArray(bodyPanel,topPanel);
+    Assert(GarmentClearance.Apply(layered,_=>{})==4&&topPanel["positions"]![0]![2]!.GetValue<double>()>1,"penetrating top lifted locally; back unchanged");
+    Assert(JsonNode.DeepEquals(bodyPanel,skinSnapshot)&&JsonNode.DeepEquals(topPanel["triangles"],shirtSnapshot["triangles"])&&JsonNode.DeepEquals(topPanel["weights"],shirtSnapshot["weights"])&&JsonNode.DeepEquals(topPanel["uvs"],shirtSnapshot["uvs"]),"garment clearance preserves body, UVs, weights and topology");
+    Assert(GarmentClearance.Apply(layered,_=>{})==0,"already repaired clothing unchanged");
+    var clean=new JsonArray(bodyPanel.DeepClone(),Panel("M_Tops",1.2,-1.2,7,15,1.5));
+    Assert(GarmentClearance.Apply(clean,_=>{})==0,"nonpenetrating top unchanged");
+    var alphaTop=Panel("M_Tops",.95,-1.2,7,15,1.5);alphaTop["material"]=new JsonObject{["cutout"]=true};
+    Assert(GarmentClearance.Apply(new JsonArray(bodyPanel.DeepClone(),alphaTop),_=>{})==0,"intentional transparent cloth untouched");
     Console.WriteLine(count+" tests passed.");
 }
 finally{Directory.Delete(root,true);}
