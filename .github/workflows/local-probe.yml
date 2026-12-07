@@ -1,7 +1,7 @@
 name: Local real assembly probe build
 on:
   push:
-    branches: [v30-garment-clearance]
+    branches: [v31-export-integrity]
     paths: ['compat/LocalProbe/**','.github/workflows/local-probe.yml']
 permissions:
   contents: read
