@@ -46,9 +46,27 @@ public static class CleanExport
         }
         if(!File.Exists(template)||new FileInfo(template).Length<0x4000)
             throw new FileNotFoundException("O PAC do esqueleto escolhido nao existe; nenhum esqueleto substituto sera usado.",template);
+        using(var input=File.OpenRead(template))
+        {
+            int actual=ModelBase(input);
+            if(actual!=id)throw new InvalidDataException($"O arquivo {template} contém o modelo {actual}, não a base {id}. Restaure o PAC original desta base; o conversor não pode fabricar outro esqueleto.");
+        }
         // The native PortCmd already selects this exact path. Make the choice
         // explicit so nested ring/entrance builds cannot fall back.
         __0["template"]=template;
+    }
+    public static int ModelBase(Stream stream)
+    {
+        byte[] h=new byte[0x4000];stream.ReadExactly(h);
+        if(!h.AsSpan(0,4).SequenceEqual("EPK8"u8)||!h.AsSpan(0x800,4).SequenceEqual("EMD "u8))throw new InvalidDataException("PAC EPK8/EMD invalido.");
+        int words=BinaryPrimitives.ReadUInt16LittleEndian(h.AsSpan(0x804,2));
+        if(words<4||words%4!=0||0x80c+words*4>h.Length)throw new InvalidDataException("Tabela EMD invalida.");
+        for(int p=0x80c;p<0x80c+words*4;p+=16)
+        {
+            var name=Encoding.ASCII.GetString(h,p,8);
+            if(name.All(char.IsAsciiDigit)&&name.EndsWith("02")&&int.TryParse(name[..6],out int b)&&BinaryPrimitives.ReadUInt32LittleEndian(h.AsSpan(p+12,4))>0)return b;
+        }
+        throw new InvalidDataException("Modelo original de luta ausente no PAC.");
     }
     public static int Mask(Stream stream)
     {
@@ -99,6 +117,9 @@ public static class CleanExport
         if(!File.Exists(path))throw new InvalidDataException("Exportacao nao gerou SVRMOD.");
         var (b,mask)=Inspect(path);
         if(b!=int.Parse(S(req,"base")))throw new InvalidDataException("A base exportada diverge da selecionada.");
+        using(var z=ZipFile.OpenRead(path))
+        using(var model=z.GetEntry("ch.pac")!.Open())
+            if(ModelBase(model)!=b)throw new InvalidDataException("O modelo interno do PAC não corresponde ao esqueleto selecionado.");
         int expected=1;
         if(req["extra_attires"] is JsonArray extra)foreach(var a in extra)
         {
@@ -111,6 +132,7 @@ public static class CleanExport
     public sealed record Previous(string Game,string Id,string[] History);
     public static void BeforeInstall(JsonObject __0,out Previous __state)
     {
+        if(System.Diagnostics.Process.GetProcessesByName("svr2011").Length>0)throw new InvalidOperationException("Feche o jogo antes de instalar o personagem.");
         string game=S(__0,"game"),id=S(__0,"mod_id");
         __state=new(game,id,[]);
         if(id.Length==0||id is "." or ".."||Path.GetFileName(id)!=id)return;
