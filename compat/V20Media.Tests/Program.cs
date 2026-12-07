@@ -133,6 +133,30 @@ try
     Assert(HairImport.Recover(diffuse,normal,[hp with{RGBA=Enumerable.Repeat((byte)255,24).ToArray()}])==null,"intentional white hair untouched");
     Assert(HairImport.Recover(HairDds(false,true),normal,[hp])==null,"already colored hair untouched");
     Assert(HairImport.Recover(diffuse,HairDds(false),[hp])==null,"normal without coverage untouched");
+    byte[] NativePac(int b,params int[] slots)
+    {
+        byte[] h=new byte[0x4000];System.Text.Encoding.ASCII.GetBytes("EPK8").CopyTo(h,0);System.Text.Encoding.ASCII.GetBytes("EMD ").CopyTo(h,0x800);h[0x804]=(byte)(slots.Length*4);
+        for(int i=0;i<slots.Length;i++)System.Text.Encoding.ASCII.GetBytes(b.ToString("D6")+slots[i]+"2").CopyTo(h,0x80c+16*i);
+        return h;
+    }
+    using(var n=new MemoryStream(NativePac(160,0)))Assert(NativeGuard.RingEntries(n)==(160,1),"Native PAC actual selected base and one attire");
+    var isolated=Path.Combine(root,"native-recovery"),sd=Path.Combine(isolated,"Mods","Superstars"),ov=Path.Combine(isolated,"Mods","SuperstarOverlay");
+    Directory.CreateDirectory(sd);Directory.CreateDirectory(ov);
+    Write(Path.Combine(sd,"keys.txt"),"onlythis\t410\nother\t411\n");
+    Write(Path.Combine(ov,"ch410.pac.src"),"stale");Write(Path.Combine(ov,"ch410.pac"),"model");Write(Path.Combine(ov,"ch411.pac.src"),"other");
+    Assert(NativeGuard.InvalidateOverlay(isolated,"onlythis")==1&&File.Exists(Path.Combine(ov,"ch410.pac"))&&File.Exists(Path.Combine(ov,"ch411.pac.src"))&&!File.Exists(Path.Combine(ov,"ch410.pac.src")),"Only requested character cache invalidated");
+    var installFolder=Path.Combine(sd,"onlythis");Directory.CreateDirectory(installFolder);
+    Write(Path.Combine(installFolder,"manifest.txt"),"id=onlythis\nsong=theme.mp3\nmovie=movie.bik\n");
+    Write(Path.Combine(installFolder,"theme.mp3"),"audio");Write(Path.Combine(installFolder,"movie.bik"),"video");
+    NativeGuard.AfterInstall(new JsonObject{["installed"]=installFolder},new NativeGuard.InstallState(isolated,"onlythis",["song=Old Theme","movie=900"]));
+    var applied=File.ReadAllLines(Path.Combine(installFolder,".applied"));
+    Assert(applied.Contains("music=255")&&applied.Contains("movie=0")&&applied.Contains("song=Old Theme"),"Selected custom media can recover previously blank save values");
+    string nativeOut=Path.Combine(root,"native-out");Directory.CreateDirectory(Path.Combine(nativeOut,"_work"));
+    Write(Path.Combine(nativeOut,"_work","model.json"),"old");
+    var nativeReq=new JsonObject{["out"]=nativeOut,["height_cm"]=195.0,["weight_kg"]=100.0,["moving_hair"]=true};
+    string sameRequest=nativeReq.ToJsonString();
+    NativeGuard.BeforePort(nativeReq);
+    Assert(nativeReq.ToJsonString()==sameRequest&&!Directory.Exists(Path.Combine(nativeOut,"_work"))&&Directory.EnumerateFiles(Path.Combine(nativeOut,"_forge_work_backup"),"model.json",SearchOption.AllDirectories).Count()==1,"Clean native conversion preserves all user parameters and old workspace");
     Console.WriteLine(count+" tests passed.");
 }
 finally{Directory.Delete(root,true);}
