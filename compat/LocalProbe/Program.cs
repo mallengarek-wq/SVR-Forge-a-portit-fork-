@@ -16,6 +16,32 @@ class Probe
     static void Setup<T>() where T:Application,new()=>AppBuilder.Configure<T>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont().SetupWithoutStarting();
     static void Main(string[] args)
     {
+        if(args[0]=="--hair")
+        {
+            string folder=Path.GetFullPath(args[1]),cache=Path.GetFullPath(args[2]);
+            AssemblyLoadContext.Default.Resolving+=(ctx,n)=>{string f=Path.Combine(folder,n.Name+".dll");return File.Exists(f)?ctx.LoadFromAssemblyPath(f):null;};
+            var engine=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(folder,"PortIT.Engine.dll"));
+            var module=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(folder,"Forge.Media.dll"));
+            var hair=module.GetType("Forge.Media.HairImport",true)!;
+            var yukes=engine.GetType("PortIT.Engine.Readers.YukesPack",true)!;
+            hair.GetMethod("Install")!.Invoke(null,[engine]);
+            foreach(string file in args.Skip(3))
+            {
+                var chr=(string)yukes.GetMethod("Extract")!.Invoke(null,[file,null,new Action<string>(Console.WriteLine),cache])!;
+                var hashes=Directory.EnumerateFiles(chr,"*_color.dds",SearchOption.AllDirectories).ToDictionary(f=>f,f=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f))));
+                Console.WriteLine("REAL IMPORT "+chr);
+                foreach(var f in hashes.Keys.Where(f=>Path.GetFileName(f)=="hair_color.dds"||Path.GetFileName(f)=="combinations_color.dds"))
+                {
+                    var d=File.ReadAllBytes(f);var n=File.ReadAllBytes(f[..^10]+"_nrm.dds");
+                    if(!Enumerable.Range(0,1000).All(i=>d.AsSpan(128+i*16,8).SequenceEqual(n.AsSpan(128+i*16,8))))throw new Exception("Hair alpha not restored "+f);
+                    Console.WriteLine("PASS native import "+f);
+                }
+                yukes.GetMethod("Extract")!.Invoke(null,[file,null,new Action<string>(Console.WriteLine),cache]);
+                foreach(var p in hashes)if(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p.Key)))!=p.Value)throw new Exception("Repeated import changed "+p.Key);
+                Console.WriteLine("PASS cached import idempotent");
+            }
+            return;
+        }
         if(args[0]=="--media-bik")
         {
             var asm=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]));
