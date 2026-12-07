@@ -58,6 +58,7 @@ public static class ExportIntegrity
     public static void BeforeRun(JsonObject __0,out Settings? __state)
     {
         __state=Current.Value;
+        if(__state!=null&&S(__0,"command")=="port")BeforePort(__0);
         var policy=Prepare(__0);
         if(policy!=null)Current.Value=policy;
     }
