@@ -16,6 +16,7 @@ class Probe
     static void Setup<T>() where T:Application,new()=>AppBuilder.Configure<T>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont().SetupWithoutStarting();
     static void Main(string[] args)
     {
+        if(args[0]=="--clean-real"){CleanProbe.Run(args.Skip(1).ToArray());return;}
         if(args[0]=="--media-bik")
         {
             var asm=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]));
