@@ -140,7 +140,7 @@ try
         return h;
     }
     using(var n=new MemoryStream(NativePac(160,0)))Assert(NativeGuard.RingEntries(n)==(160,1),"Native PAC actual selected base and one attire");
-    var isolated=Path.Combine(root,"native-recovery"),sd=Path.Combine(isolated,"Mods","Superstars"),ov=Path.Combine(isolated,"Mods","SuperstarOverlay");
+    var isolated=Path.Combine(root,"native-recovery");var sd=Path.Combine(isolated,"Mods","Superstars");var ov=Path.Combine(isolated,"Mods","SuperstarOverlay");
     Directory.CreateDirectory(sd);Directory.CreateDirectory(ov);
     Write(Path.Combine(sd,"keys.txt"),"onlythis\t410\nother\t411\n");
     Write(Path.Combine(ov,"ch410.pac.src"),"stale");Write(Path.Combine(ov,"ch410.pac"),"model");Write(Path.Combine(ov,"ch411.pac.src"),"other");
