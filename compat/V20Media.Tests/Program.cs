@@ -158,7 +158,7 @@ try
     Assert(GarmentClearance.Apply(new JsonArray(bodyPanel.DeepClone(),alphaTop),_=>{})==0,"intentional transparent cloth untouched");
     // An actual request snapshot must follow the conversion, even when the
     // source reader has rewritten its id to a local extracted folder.
-    var snapReq=new JsonObject{["command"]="save_existing_superstar",["mod_id"]="laredo",["input_svrmod"]=mod,["forge_draft"]=System.Text.Json.JsonSerializer.SerializeToNode(new MediaHook.Job(scope,draft with{Entrance:"336"}))};
+    var snapReq=new JsonObject{["command"]="save_existing_superstar",["mod_id"]="laredo",["input_svrmod"]=mod,["forge_draft"]=System.Text.Json.JsonSerializer.SerializeToNode(new MediaHook.Job(scope,draft with{Entrance="336"}))};
     MediaHook.Set(null,null);
     Assert(worker.Run(snapReq)["forge_media"]?.ToString()=="ok"&&!snapReq.ContainsKey("forge_draft"),"request snapshot binds media even without global active state");
     using(var z=ZipFile.OpenRead(saved))Assert(Read(z,"manifest.txt").Contains("entrance=336"),"snapshot settings persist");
