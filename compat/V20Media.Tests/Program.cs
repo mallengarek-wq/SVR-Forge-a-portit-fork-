@@ -131,8 +131,8 @@ try
     Assert(new[]{"base","height_cm","weight_kg","moving_hair"}.All(k=>JsonNode.DeepEquals(nr[k],originalNative[k])),"native user parameters unchanged");
     var second=originalNative.DeepClone().AsObject();CleanExport.BeforeRun(second);
     Assert(nr["out"]!.ToString()!=second["out"]!.ToString(),"second conversion cannot reuse first output");
-    var bad=originalNative.DeepClone().AsObject();bad["base"]=145;
-    try{CleanExport.BeforeRun(bad);throw new Exception("missing template should fail");}catch(FileNotFoundException){Assert(true,"missing selected PAC does not silently fall back");}
+    var missingTemplate=originalNative.DeepClone().AsObject();missingTemplate["base"]=145;
+    try{CleanExport.BeforeRun(missingTemplate);throw new Exception("missing template should fail");}catch(FileNotFoundException){Assert(true,"missing selected PAC does not silently fall back");}
     using(var stream=new MemoryStream(Pac(0)))Assert(CleanExport.Mask(stream)==1,"one actual ring attire");
     using(var stream=new MemoryStream(Pac(0,1,2,3)))Assert(CleanExport.Mask(stream)==15,"four actual ring attires");
     var testArchive=Path.Combine(root,"native-mask.svrmod");
@@ -144,7 +144,7 @@ try
     string ss=Path.Combine(nativeGame,"Mods","Superstars"),ov=Path.Combine(nativeGame,"Mods","SuperstarOverlay");
     Directory.CreateDirectory(ss);Directory.CreateDirectory(ov);Write(Path.Combine(ss,"keys.txt"),"test\t401\nother\t402\n");
     Write(Path.Combine(ov,"ch401.pac.src"),"old");Write(Path.Combine(ov,"ch402.pac.src"),"other");Write(Path.Combine(ov,"ch401.pac"),"model");
-    Assert(CleanExport.Invalidate(nativeGame,"test")==1&&!File.Exists(Path.Combine(ov,"ch401.pac.src"))&&File.Exists(Path.Combine(ov,"ch402.pac.src"))&&File.Exists(Path.Combine(ov,"ch401.pac")),"only selected character cache stamp moved");
+    Assert(CleanExport.Invalidate(nativeGame,"test")==2&&!File.Exists(Path.Combine(ov,"ch401.pac.src"))&&File.Exists(Path.Combine(ov,"ch402.pac.src"))&&!File.Exists(Path.Combine(ov,"ch401.pac"))&&Directory.EnumerateFiles(Path.Combine(nativeGame,"Mods","_forge_overlay_backup"),"ch401.pac",SearchOption.AllDirectories).Count()==1,"only selected generated overlay and stamp backed up");
     var captureScope=new Scope("native-test","test","source-test","");
     var captureDraft=new Draft(Song:song);
     MediaHook.Set(captureScope,captureDraft);
