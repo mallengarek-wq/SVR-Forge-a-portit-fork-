@@ -40,6 +40,7 @@ public static class ModelCorrection
         foreach(var attire in attires.OfType<JsonObject>())
         {
             if(attire["meshes"] is not JsonArray meshes)continue;
+            try{GarmentClearance.Apply(meshes,report);}catch(Exception ex){report("Garment clearance skipped: "+ex.Message);}
             // Preserve alpha and front geometry. For a demonstrably single-layer open cloth,
             // add a real reversed surface; the native builder retains its own memory checks.
             foreach(var m in meshes.OfType<JsonObject>())
